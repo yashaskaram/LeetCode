@@ -47,7 +47,7 @@ return false;
 
 **Rule of thumb:** When the requirement is "Have I seen this element before?", consider a HashSet.
 
-## Frequency Array Pattern (Direct Addressing)
+## 2. Frequency Array Pattern (Direct Addressing)
 
 A frequency array stores the occurrence count of each element using its corresponding array index.
 
@@ -158,7 +158,7 @@ For a fixed range of 26 characters:
 
 **Rule of thumb:** When keys can be efficiently mapped to a small, contiguous range of integer indexes, consider a frequency array before a dictionary.
 
-## 2. Frequency Array Pattern (Direct Addressing)
+## 3. Frequency Array Pattern (Direct Addressing)
 
 A frequency array stores the occurrence count of each element using its corresponding array index.
 
@@ -199,7 +199,7 @@ Index:      0  1  2  3  ... 25
 Frequency: [3, 1, 1, 0, ... 0]
 ```
 
-## 3. Frequency comparison — Valid Anagram (LC 242)
+### Frequency comparison — Valid Anagram (LC 242)
 
 ```csharp
 public bool IsAnagram(string s, string t)
