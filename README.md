@@ -1,0 +1,270 @@
+## 1. Membership Tracking — HashSet<T>
+
+A `HashSet<T>` stores unique elements and provides efficient membership checking.
+
+### When to use
+- Detect duplicates.
+- Check whether an element exists or has been seen before.
+- Find common or unique elements between collections.
+- Element frequency and ordering are not important.
+
+### Essential methods
+
+| Method | Purpose |
+|---|---|
+| `Add(item)` | Returns `true` if added, `false` if already present |
+| `Contains(item)` | Checks whether an element exists |
+| `Remove(item)` | Removes an element |
+| `Count` | Number of unique elements |
+| `SetEquals(other)` | Checks whether two sets contain the same elements |
+
+### Pattern — Duplicate Detection (LC 217)
+
+```csharp
+var seen = new HashSet<int>();
+
+foreach (var num in nums)
+{
+    if (!seen.Add(num))
+        return true;
+}
+
+return false;
+```
+
+**Key idea:** If `Add()` returns `false`, the element has already been encountered. No separate `Contains()` check is required.
+
+### Complexity
+- Add, Contains, Remove: O(1) average (Add amortized).
+- Processing n elements: O(n) average.
+- Auxiliary space: O(n) worst case.
+
+### Key takeaways
+- Stores unique elements only.
+- Does not preserve frequency information.
+- Avoid using a dictionary when its associated value is unnecessary.
+- Supports early termination when detecting duplicates.
+
+**Rule of thumb:** When the requirement is "Have I seen this element before?", consider a HashSet.
+
+## Frequency Array Pattern (Direct Addressing)
+
+A frequency array stores the occurrence count of each element using its corresponding array index.
+
+### When to use
+- Possible keys belong to a small, known, fixed range.
+- Need to count occurrences or compare frequencies.
+- Want to avoid dictionary hashing and memory overhead.
+
+### Character-to-index mapping
+
+In C#, characters have underlying numeric Unicode values.
+
+```csharp
+'a' - 'a' // 0
+'b' - 'a' // 1
+'c' - 'a' // 2
+'z' - 'a' // 25
+```
+
+Subtracting `'a'` maps lowercase English letters to indexes 0–25.
+
+### Basic frequency counting
+
+```csharp
+int[] counts = new int[26];
+
+foreach (char c in s)
+{
+    counts[c - 'a']++;
+}
+```
+
+Example: `s = "aabac"`
+
+```text
+Character:  a  b  c  d  ... z
+Index:      0  1  2  3  ... 25
+Frequency: [3, 1, 1, 0, ... 0]
+```
+
+### Frequency comparison — Valid Anagram (LC 242)
+
+```csharp
+public bool IsAnagram(string s, string t)
+{
+    if (s.Length != t.Length)
+        return false;
+
+    int[] counts = new int[26];
+
+    for (int i = 0; i < s.Length; i++)
+    {
+        counts[s[i] - 'a']++;
+        counts[t[i] - 'a']--;
+    }
+
+    foreach (int count in counts)
+    {
+        if (count != 0)
+            return false;
+    }
+
+    return true;
+}
+```
+
+**Key idea:** Increment frequencies for the first collection and decrement for the second. If all frequencies become zero, both collections contain identical elements with identical frequencies.
+
+### Common use cases
+
+| Key range | Frequency array |
+|---|---|
+| Lowercase English letters | `int[26]` |
+| Digits 0–9 | `int[10]` |
+| ASCII characters | `int[128]` |
+| Numbers 0–100 | `int[101]` |
+
+### Time and space complexity
+
+- Building frequency array: O(n)
+- Individual lookup/update: O(1)
+- Comparing frequencies: O(k)
+- Total time: O(n + k)
+- Auxiliary space: O(k)
+
+Where `n` is the input size and `k` is the range of possible keys.
+
+For a fixed range of 26 characters:
+- **Time: O(n)**
+- **Space: O(1)**
+
+### Frequency Array vs Dictionary
+
+| Frequency Array | Dictionary |
+|---|---|
+| Direct index access | Hash-based access |
+| Small, fixed key range | Dynamic or sparse key range |
+| Lower memory overhead | Higher memory overhead |
+| No hashing or resizing | Hashing and possible resizing |
+
+### Key takeaways
+
+- `HashSet<T>` → Track existence.
+- `Dictionary<T, int>` → Track frequency for arbitrary keys.
+- `int[]` → Track frequency for a small, fixed key range.
+- Always verify input constraints before choosing a frequency array.
+- Negative frequencies during a combined increment/decrement loop are valid; check final frequencies after processing both inputs.
+
+**Rule of thumb:** When keys can be efficiently mapped to a small, contiguous range of integer indexes, consider a frequency array before a dictionary.
+
+## Frequency Array Pattern (Direct Addressing)
+
+A frequency array stores the occurrence count of each element using its corresponding array index.
+
+### When to use
+- Possible keys belong to a small, known, fixed range.
+- Need to count occurrences or compare frequencies.
+- Want to avoid dictionary hashing and memory overhead.
+
+### Character-to-index mapping
+
+In C#, characters have underlying numeric Unicode values.
+
+```csharp
+'a' - 'a' // 0
+'b' - 'a' // 1
+'c' - 'a' // 2
+'z' - 'a' // 25
+```
+
+Subtracting `'a'` maps lowercase English letters to indexes 0–25.
+
+### Basic frequency counting
+
+```csharp
+int[] counts = new int[26];
+
+foreach (char c in s)
+{
+    counts[c - 'a']++;
+}
+```
+
+Example: `s = "aabac"`
+
+```text
+Character:  a  b  c  d  ... z
+Index:      0  1  2  3  ... 25
+Frequency: [3, 1, 1, 0, ... 0]
+```
+
+### Frequency comparison — Valid Anagram (LC 242)
+
+```csharp
+public bool IsAnagram(string s, string t)
+{
+    if (s.Length != t.Length)
+        return false;
+
+    int[] counts = new int[26];
+
+    for (int i = 0; i < s.Length; i++)
+    {
+        counts[s[i] - 'a']++;
+        counts[t[i] - 'a']--;
+    }
+
+    foreach (int count in counts)
+    {
+        if (count != 0)
+            return false;
+    }
+
+    return true;
+}
+```
+
+**Key idea:** Increment frequencies for the first collection and decrement for the second. If all frequencies become zero, both collections contain identical elements with identical frequencies.
+
+### Common use cases
+
+| Key range | Frequency array |
+|---|---|
+| Lowercase English letters | `int[26]` |
+| Digits 0–9 | `int[10]` |
+| ASCII characters | `int[128]` |
+| Numbers 0–100 | `int[101]` |
+
+### Time and space complexity
+
+- Building frequency array: O(n)
+- Individual lookup/update: O(1)
+- Comparing frequencies: O(k)
+- Total time: O(n + k)
+- Auxiliary space: O(k)
+
+Where `n` is the input size and `k` is the range of possible keys.
+
+For a fixed range of 26 characters:
+- **Time: O(n)**
+- **Space: O(1)**
+
+### Frequency Array vs Dictionary
+
+| Frequency Array | Dictionary |
+|---|---|
+| Direct index access | Hash-based access |
+| Small, fixed key range | Dynamic or sparse key range |
+| Lower memory overhead | Higher memory overhead |
+| No hashing or resizing | Hashing and possible resizing |
+
+### Key takeaways
+
+- `HashSet<T>` → Track existence.
+- `Dictionary<T, int>` → Track frequency for arbitrary keys.
+- `int[]` → Track frequency for a small, fixed key range.
+- Always verify input constraints before choosing a frequency array.
+- Negative frequencies during a combined increment/decrement loop are valid; check final frequencies after processing both inputs.
+
+**Rule of thumb:** When keys can be efficiently mapped to a small, contiguous range of integer indexes, consider a frequency array before a dictionary.
