@@ -273,3 +273,60 @@ For a fixed range of 26 characters:
 - Negative frequencies during a combined increment/decrement loop are valid; check final frequencies after processing both inputs.
 
 **Rule of thumb:** When keys can be efficiently mapped to a small, contiguous range of integer indexes, consider a frequency array before a dictionary.
+
+## 4. Complement Lookup Pattern — Dictionary
+
+Find a matching element by calculating the required value instead of repeatedly searching a collection.
+
+### When to use
+- Finding pairs that satisfy a target sum.
+- Finding complementary or matching elements.
+- Retrieving associated indexes or values.
+- Eliminating nested searches.
+
+### Core idea
+
+```csharp
+int complement = target - current;
+```
+
+Instead of searching for both numbers, calculate the missing number and check whether it has already been encountered.
+
+### Pattern — Two Sum (LC 1)
+
+```csharp
+public int[] TwoSum(int[] nums, int target)
+{
+    var lookup = new Dictionary<int, int>();
+
+    for (int i = 0; i < nums.Length; i++)
+    {
+        int complement = target - nums[i];
+
+        if (lookup.TryGetValue(complement, out var index))
+        {
+            return new int[] { index, i };
+        }
+
+        lookup[nums[i]] = i;
+    }
+
+    return Array.Empty<int>();
+}
+```
+
+### Complexity
+- Time: O(n) average.
+- Auxiliary space: O(n) worst case.
+- Lookup: O(1) average.
+
+### Key takeaways
+- Key represents the number.
+- Value represents the original index.
+- Search before inserting to avoid matching an element with itself.
+- Handles duplicate numbers.
+- Supports early termination.
+- Use HashSet if only existence matters.
+- Use Dictionary if associated information is required.
+
+**Rule of thumb:** When searching for a pair that satisfies a relationship, calculate the required complement and use a hash-based lookup instead of a nested loop.
