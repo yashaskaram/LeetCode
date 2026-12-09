@@ -1,3 +1,8 @@
+## When to Use `HashSet<T>` vs. `Dictionary<TKey, TValue>`
+
+* **Use `Dictionary<int, int>` (Recommended):** When you need to return the indices of the two numbers (standard LeetCode Two Sum).
+* **Use `HashSet<int>`:** When you only need to return `true`/`false` (e.g., "Does a pair exist?") or return the actual numbers instead of their positions.
+
 ## 1. Membership Tracking — HashSet<T>
 
 A `HashSet<T>` stores unique elements and provides efficient membership checking.
