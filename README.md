@@ -330,3 +330,117 @@ public int[] TwoSum(int[] nums, int target)
 - Use Dictionary if associated information is required.
 
 **Rule of thumb:** When searching for a pair that satisfies a relationship, calculate the required complement and use a hash-based lookup instead of a nested loop.
+
+## 5. Boyer-Moore Majority Vote Algorithm
+
+## Overview
+
+An efficient algorithm to find the majority element in a collection using **O(n) time and O(1) space**, without using a Dictionary, HashSet, or sorting.
+
+A majority element appears more than `n / 2` times in a collection.
+
+**Example:** LeetCode 169 — Majority Element.
+
+## Core Concept — Pairwise Cancellation
+
+The algorithm maintains two variables:
+
+- `candidate`: Potential majority element.
+- `count`: Remaining vote balance after cancellations.
+
+For every element:
+
+1. If `count == 0`, select the current element as the new candidate.
+2. If the element matches the candidate, increment `count`.
+3. Otherwise, decrement `count`.
+4. Return the final candidate.
+
+## C# Implementation
+
+```csharp
+public int MajorityElement(int[] nums)
+{
+    int candidate = 0;
+    int count = 0;
+
+    foreach (var num in nums)
+    {
+        if (count == 0)
+            candidate = num;
+
+        if (num == candidate)
+            count++;
+        else
+            count--;
+    }
+
+    return candidate;
+}
+```
+
+## Dry Run
+
+Input: `[2, 2, 1, 1, 1, 2, 2]`
+
+| Element | Candidate | Count |
+|---|---|---|
+| 2 | 2 | 1 |
+| 2 | 2 | 2 |
+| 1 | 2 | 1 |
+| 1 | 2 | 0 |
+| 1 | 1 | 1 |
+| 2 | 1 | 0 |
+| 2 | 2 | 1 |
+
+**Output:** `2`
+
+## Why It Works
+
+Each pair of different elements cancels each other out.
+
+Since the majority element occurs more than all other elements combined, it cannot be completely eliminated through pairwise cancellation.
+
+## Complexity
+
+- Time: O(n)
+- Auxiliary space: O(1)
+- Single pass when majority is guaranteed.
+- No additional collections.
+- Does not modify the input.
+
+## Important Considerations
+
+- `count` represents the remaining vote balance, NOT the actual frequency.
+- A majority element must occur strictly more than `n / 2` times.
+- Majority element and most frequent element are not necessarily the same.
+- If a majority element is not guaranteed, perform a second pass to verify the candidate's actual frequency.
+
+```csharp
+int frequency = 0;
+
+foreach (var num in nums)
+{
+    if (num == candidate)
+        frequency++;
+}
+
+bool isMajority = frequency > nums.Length / 2;
+```
+
+## Comparison
+
+| Approach | Time | Space |
+|---|---|---|
+| Frequency Dictionary | O(n) average | O(n) |
+| Sorting | O(n log n) | O(log n) |
+| Boyer-Moore | O(n) | O(1) |
+
+## Rule of Thumb
+
+- **Find the most frequent element:** Frequency Dictionary.
+- **Find an element occurring more than n/2 times:** Boyer-Moore.
+- **Track whether an element exists:** HashSet.
+
+**Key pattern:** Candidate selection + pairwise cancellation.
+
+**Mental model:** When opposing votes cancel each other, the true majority survives.
