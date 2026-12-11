@@ -444,3 +444,57 @@ bool isMajority = frequency > nums.Length / 2;
 **Key pattern:** Candidate selection + pairwise cancellation.
 
 **Mental model:** When opposing votes cancel each other, the true majority survives.
+
+## 6. Two-Pass Frequency Lookup Pattern
+
+### When to use
+
+- Find the first unique element.
+- Find the first repeating element by original position.
+- Find elements that satisfy a frequency condition.
+- Preserve original ordering while using frequency information.
+
+### Core idea
+
+**Pass 1:** Build a frequency array or dictionary.
+
+**Pass 2:** Iterate over the original collection and evaluate the frequency condition.
+
+### Example — First Unique Character (LC 387)
+
+```csharp
+public int FirstUniqChar(string s)
+{
+    int[] counts = new int[26];
+
+    foreach (char c in s)
+    {
+        counts[c - 'a']++;
+    }
+
+    for (int i = 0; i < s.Length; i++)
+    {
+        if (counts[s[i] - 'a'] == 1)
+            return i;
+    }
+
+    return -1;
+}
+```
+
+### Complexity
+
+- Time: O(n)
+- Space: O(1) for a fixed-range frequency array.
+- Space: O(k) for a frequency dictionary.
+
+### Key takeaways
+
+- Frequency `== 1`: Unique element.
+- Frequency `> 1`: Repeated element.
+- Frequency array: Small, fixed key range.
+- Frequency dictionary: Arbitrary or sparse key range.
+- Iterate over the original collection when ordering matters.
+- Two consecutive O(n) loops still give O(n) complexity.
+
+**Rule of thumb:** When a requirement depends on both frequency and original ordering, consider the two-pass frequency lookup pattern.
