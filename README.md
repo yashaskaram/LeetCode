@@ -163,66 +163,42 @@ For a fixed range of 26 characters:
 
 **Rule of thumb:** When keys can be efficiently mapped to a small, contiguous range of integer indexes, consider a frequency array before a dictionary.
 
-## 3. Frequency Array Pattern (Direct Addressing)
+# Frequency Consumption Pattern
 
-A frequency array stores the occurrence count of each element using its corresponding array index.
+## Overview
 
-### When to use
-- Possible keys belong to a small, known, fixed range.
-- Need to count occurrences or compare frequencies.
-- Want to avoid dictionary hashing and memory overhead.
+Track available occurrences of elements and consume them as required. Return false when demand exceeds availability.
 
-### Character-to-index mapping
+## When to use
 
-In C#, characters have underlying numeric Unicode values.
+- Inventory availability validation.
+- Constructing one collection from another.
+- Matching elements with limited occurrences.
+- Comparing available and required quantities.
+- Intersecting collections while preserving duplicates.
 
-```csharp
-'a' - 'a' // 0
-'b' - 'a' // 1
-'c' - 'a' // 2
-'z' - 'a' // 25
-```
+## Core Concept
 
-Subtracting `'a'` maps lowercase English letters to indexes 0–25.
+1. Build a frequency array or dictionary from available elements.
+2. Decrement frequencies for required elements.
+3. Return false if a required frequency is unavailable.
 
-### Basic frequency counting
+## Frequency Array — Ransom Note (LC 383)
 
 ```csharp
-int[] counts = new int[26];
-
-foreach (char c in s)
+public bool CanConstruct(string ransomNote, string magazine)
 {
-    counts[c - 'a']++;
-}
-```
-
-Example: `s = "aabac"`
-
-```text
-Character:  a  b  c  d  ... z
-Index:      0  1  2  3  ... 25
-Frequency: [3, 1, 1, 0, ... 0]
-```
-
-### Frequency comparison — Valid Anagram (LC 242)
-
-```csharp
-public bool IsAnagram(string s, string t)
-{
-    if (s.Length != t.Length)
+    if (ransomNote.Length > magazine.Length)
         return false;
 
     int[] counts = new int[26];
 
-    for (int i = 0; i < s.Length; i++)
-    {
-        counts[s[i] - 'a']++;
-        counts[t[i] - 'a']--;
-    }
+    foreach (char c in magazine)
+        counts[c - 'a']++;
 
-    foreach (int count in counts)
+    foreach (char c in ransomNote)
     {
-        if (count != 0)
+        if (--counts[c - 'a'] < 0)
             return false;
     }
 
@@ -230,51 +206,40 @@ public bool IsAnagram(string s, string t)
 }
 ```
 
-**Key idea:** Increment frequencies for the first collection and decrement for the second. If all frequencies become zero, both collections contain identical elements with identical frequencies.
+## Dictionary Pattern
 
-### Common use cases
+```csharp
+if (!counts.TryGetValue(item, out var count) || count == 0)
+    return false;
 
-| Key range | Frequency array |
-|---|---|
-| Lowercase English letters | `int[26]` |
-| Digits 0–9 | `int[10]` |
-| ASCII characters | `int[128]` |
-| Numbers 0–100 | `int[101]` |
+counts[item] = count - 1;
+```
 
-### Time and space complexity
+## Complexity
 
-- Building frequency array: O(n)
-- Individual lookup/update: O(1)
-- Comparing frequencies: O(k)
-- Total time: O(n + k)
-- Auxiliary space: O(k)
+- Time: O(n + m).
+- Frequency array space: O(1) for a fixed key range.
+- Frequency dictionary space: O(k).
+- Supports early termination.
 
-Where `n` is the input size and `k` is the range of possible keys.
+## Key Takeaways
 
-For a fixed range of 26 characters:
-- **Time: O(n)**
-- **Space: O(1)**
+- Increment to build available inventory.
+- Decrement to consume available inventory.
+- Negative frequency indicates insufficient availability.
+- Positive remaining frequencies are acceptable.
+- Pre-decrement (`--count`) updates the value before evaluating it.
+- Validate during consumption when no later operation can restore the consumed frequency.
 
-### Frequency Array vs Dictionary
+## Related Patterns
 
-| Frequency Array | Dictionary |
-|---|---|
-| Direct index access | Hash-based access |
-| Small, fixed key range | Dynamic or sparse key range |
-| Lower memory overhead | Higher memory overhead |
-| No hashing or resizing | Hashing and possible resizing |
+- Membership consumption: `HashSet.Remove()` — consume an element once.
+- Frequency consumption: `Dictionary<T, int>` — consume an element multiple times.
+- Frequency matching: All final frequencies must be zero.
 
-### Key takeaways
+**Rule of thumb:** When elements have limited availability and can only be used a certain number of times, consider the frequency consumption pattern.
 
-- `HashSet<T>` → Track existence.
-- `Dictionary<T, int>` → Track frequency for arbitrary keys.
-- `int[]` → Track frequency for a small, fixed key range.
-- Always verify input constraints before choosing a frequency array.
-- Negative frequencies during a combined increment/decrement loop are valid; check final frequencies after processing both inputs.
-
-**Rule of thumb:** When keys can be efficiently mapped to a small, contiguous range of integer indexes, consider a frequency array before a dictionary.
-
-## 4. Complement Lookup Pattern — Dictionary
+## 3. Complement Lookup Pattern — Dictionary
 
 Find a matching element by calculating the required value instead of repeatedly searching a collection.
 
@@ -331,7 +296,7 @@ public int[] TwoSum(int[] nums, int target)
 
 **Rule of thumb:** When searching for a pair that satisfies a relationship, calculate the required complement and use a hash-based lookup instead of a nested loop.
 
-## 5. Boyer-Moore Majority Vote Algorithm
+## 4. Boyer-Moore Majority Vote Algorithm
 
 ## Overview
 
@@ -445,7 +410,7 @@ bool isMajority = frequency > nums.Length / 2;
 
 **Mental model:** When opposing votes cancel each other, the true majority survives.
 
-## 6. Two-Pass Frequency Lookup Pattern
+## 5. Two-Pass Frequency Lookup Pattern
 
 ### When to use
 
