@@ -1,99 +1,141 @@
-## When to Use `HashSet<T>` vs. `Dictionary<TKey, TValue>`
+# C# Collection Patterns — LeetCode Revision Guide
 
-* **Use `Dictionary<int, int>` (Recommended):** When you need to return the indices of the two numbers (standard LeetCode Two Sum).
-* **Use `HashSet<int>`:** When you only need to return `true`/`false` (e.g., "Does a pair exist?") or return the actual numbers instead of their positions.
+> First identify what information the problem requires: existence, frequency, index, order, or majority. Then choose the simplest data structure that preserves it.
 
-## 1. Membership Tracking — HashSet<T>
+## Quick reference
 
-A `HashSet<T>` stores unique elements and provides efficient membership checking.
+| Pattern | Recognition cue | Tool | Time | Space | Practice |
+|---|---|---|---|---|---|
+| [1. Membership tracking](#1-membership-tracking) | Have I seen this before? | `HashSet<T>` | O(n) avg. | O(k) | LC 217 |
+| [2. Membership consumption](#2-membership-consumption) | Match each unique item once | `HashSet.Remove()` | O(n + m) avg. | O(k) | LC 349 |
+| [3. Frequency counting](#3-frequency-counting) | How many occurrences? | `Dictionary<T, int>` | O(n) avg. | O(k) | LC 242, 169 |
+| [4. Frequency array](#4-frequency-array) | Small, fixed key range | `int[]` | O(n + R) | O(R) | LC 242 |
+| [5. Frequency consumption](#5-frequency-consumption) | Is supply sufficient for demand? | Array / Dictionary | O(n + m) | O(R) / O(k) | LC 383 |
+| [6. Two-pass frequency lookup](#6-two-pass-frequency-lookup) | Frequency + original order | Array / Dictionary | O(n + R)* | O(R) / O(k) | LC 387 |
+| [7. Complement lookup](#7-complement-lookup) | Find the missing partner | `Dictionary<TKey, TValue>` | O(n) avg. | O(n) | LC 1 |
+| [8. Running maximum and threshold](#8-running-maximum-and-threshold) | Highest count / required count | Dictionary + counter | O(n) avg. | O(k) | LC 169 |
+| [9. Boyer-Moore majority vote](#9-boyer-moore-majority-vote) | Occurs more than half the time | Two variables | O(n) | O(1) | LC 169 |
 
-### When to use
-- Detect duplicates.
-- Check whether an element exists or has been seen before.
-- Find common or unique elements between collections.
-- Element frequency and ordering are not important.
+`n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
 
-### Essential methods
+## Choose the collection
 
-| Method | Purpose |
+| Need | Choose |
 |---|---|
-| `Add(item)` | Returns `true` if added, `false` if already present |
-| `Contains(item)` | Checks whether an element exists |
-| `Remove(item)` | Removes an element |
-| `Count` | Number of unique elements |
-| `SetEquals(other)` | Checks whether two sets contain the same elements |
+| Existence or unique items | `HashSet<T>` |
+| Frequency of arbitrary keys | `Dictionary<T, int>` |
+| Frequency of small, contiguous keys | `int[]` |
+| Associated index or object | `Dictionary<TKey, TValue>` |
+| Original order or index | Scan the original array/string/list |
+| Guaranteed strict majority only | Boyer-Moore |
 
-### Pattern — Duplicate Detection (LC 217)
+## 1. Membership tracking
+
+**When:** Detect duplicates or check whether an element has already been seen.
+
+**Template — [LC 217: Contains Duplicate](https://leetcode.com/problems/contains-duplicate/)**
 
 ```csharp
-var seen = new HashSet<int>();
-
-foreach (var num in nums)
+public bool ContainsDuplicate(int[] nums)
 {
-    if (!seen.Add(num))
-        return true;
+    var seen = new HashSet<int>();
+    foreach (int num in nums)
+    {
+        if (!seen.Add(num))
+            return true;
+    }
+    return false;
 }
-
-return false;
 ```
 
-**Key idea:** If `Add()` returns `false`, the element has already been encountered. No separate `Contains()` check is required.
+**Remember:** `Add()` returns false for an existing element. No separate `Contains()` call is needed.
 
-### Complexity
-- Add, Contains, Remove: O(1) average (Add amortized).
-- Processing n elements: O(n) average.
-- Auxiliary space: O(n) worst case.
+| HashSet operation | Meaning | Mutates? |
+|---|---|---|
+| `Add(item)` | True if newly added | Yes |
+| `Contains(item)` | True if present | No |
+| `Remove(item)` | True if successfully removed | Yes |
+| `Count` | Number of unique elements | No |
+| `SetEquals(other)` | Same distinct elements | No |
+| `IntersectWith(other)` | Retain common elements | Yes |
 
-### Key takeaways
-- Stores unique elements only.
-- Does not preserve frequency information.
-- Avoid using a dictionary when its associated value is unnecessary.
-- Supports early termination when detecting duplicates.
+**Pitfall:** A set discards duplicate counts and does not guarantee enumeration order. It cannot determine whether two strings are anagrams.
 
-**Rule of thumb:** When the requirement is "Have I seen this element before?", consider a HashSet.
+## 2. Membership consumption
 
-## 2. Frequency Array Pattern (Direct Addressing)
+**When:** Match an element at most once, even if the inputs contain duplicates.
 
-A frequency array stores the occurrence count of each element using its corresponding array index.
-
-### When to use
-- Possible keys belong to a small, known, fixed range.
-- Need to count occurrences or compare frequencies.
-- Want to avoid dictionary hashing and memory overhead.
-
-### Character-to-index mapping
-
-In C#, characters have underlying numeric Unicode values.
+**Template — [LC 349: Intersection of Two Arrays](https://leetcode.com/problems/intersection-of-two-arrays/)**
 
 ```csharp
-'a' - 'a' // 0
-'b' - 'a' // 1
-'c' - 'a' // 2
-'z' - 'a' // 25
+public int[] Intersection(int[] nums1, int[] nums2)
+{
+    var lookup = new HashSet<int>(nums1);
+    var result = new List<int>();
+
+    foreach (int num in nums2)
+    {
+        if (lookup.Remove(num))
+            result.Add(num);
+    }
+    return result.ToArray();
+}
 ```
 
-Subtracting `'a'` maps lowercase English letters to indexes 0–25.
+**Remember:** `Remove()` checks membership and consumes it in one operation. A second occurrence cannot match again. Build the set from the smaller input when useful.
 
-### Basic frequency counting
+**Pitfall:** Do not use `!lookup.Add(num)` to test membership in the first input; it inserts previously absent values, creating false matches.
+
+Built-in alternatives: `lookup.IntersectWith(nums2)` (mutates the set), or `nums1.Intersect(nums2).ToArray()` (LINQ, distinct result).
+
+## 3. Frequency counting
+
+**When:** Count occurrences of arbitrary or sparse keys; find duplicates, most frequent items, or compare frequencies.
+
+**Template — Dictionary (non-LINQ)**
+
+```csharp
+var counts = new Dictionary<int, int>();
+foreach (int num in nums)
+{
+    counts.TryGetValue(num, out int count);
+    counts[num] = count + 1;
+}
+```
+
+Example: `[1, 2, 1, 3, 2, 1]` → `1:3, 2:2, 3:1`.
+
+**LINQ alternative**
+
+```csharp
+var counts = nums.GroupBy(n => n)
+                 .ToDictionary(g => g.Key, g => g.Count());
+```
+
+**Remember:** For `int` values, a missing key makes `TryGetValue()` set the output to zero. The indexer inserts or updates a value. When enumerating a dictionary, use `item.Key` and `item.Value` directly.
+
+**Pitfall:** `ToDictionary()` throws on duplicate keys; group first when counting. LINQ grouping allocates O(n) intermediate storage, whereas manual counting uses O(k) space.
+
+## 4. Frequency array
+
+**When:** Keys can map to a small, known, contiguous range; avoid hashing.
 
 ```csharp
 int[] counts = new int[26];
-
 foreach (char c in s)
-{
     counts[c - 'a']++;
-}
 ```
 
-Example: `s = "aabac"`
+C# character subtraction produces an integer index: `'a' - 'a' = 0`, `'b' - 'a' = 1`, `'z' - 'a' = 25`.
 
-```text
-Character:  a  b  c  d  ... z
-Index:      0  1  2  3  ... 25
-Frequency: [3, 1, 1, 0, ... 0]
-```
+| Range | Array | Index |
+|---|---|---|
+| Lowercase a–z | `int[26]` | `c - 'a'` |
+| Digit characters 0–9 | `int[10]` | `c - '0'` |
+| ASCII characters | `int[128]` | `c` |
+| Integers 0–100 | `int[101]` | `num` |
 
-### Frequency comparison — Valid Anagram (LC 242)
+**Template — [LC 242: Valid Anagram](https://leetcode.com/problems/valid-anagram/)**
 
 ```csharp
 public bool IsAnagram(string s, string t)
@@ -102,7 +144,6 @@ public bool IsAnagram(string s, string t)
         return false;
 
     int[] counts = new int[26];
-
     for (int i = 0; i < s.Length; i++)
     {
         counts[s[i] - 'a']++;
@@ -114,76 +155,19 @@ public bool IsAnagram(string s, string t)
         if (count != 0)
             return false;
     }
-
     return true;
 }
 ```
 
-**Key idea:** Increment frequencies for the first collection and decrement for the second. If all frequencies become zero, both collections contain identical elements with identical frequencies.
+**Remember:** All final counts must be zero. With 26 letters, time is O(n) and space O(1).
 
-### Common use cases
+**Pitfall:** Negative counts during the combined loop may be balanced later. Do not return early just because a temporary count is negative. Validate the key range before indexing.
 
-| Key range | Frequency array |
-|---|---|
-| Lowercase English letters | `int[26]` |
-| Digits 0–9 | `int[10]` |
-| ASCII characters | `int[128]` |
-| Numbers 0–100 | `int[101]` |
+## 5. Frequency consumption
 
-### Time and space complexity
+**When:** Available items have limited quantities; satisfy demand without reusing an occurrence.
 
-- Building frequency array: O(n)
-- Individual lookup/update: O(1)
-- Comparing frequencies: O(k)
-- Total time: O(n + k)
-- Auxiliary space: O(k)
-
-Where `n` is the input size and `k` is the range of possible keys.
-
-For a fixed range of 26 characters:
-- **Time: O(n)**
-- **Space: O(1)**
-
-### Frequency Array vs Dictionary
-
-| Frequency Array | Dictionary |
-|---|---|
-| Direct index access | Hash-based access |
-| Small, fixed key range | Dynamic or sparse key range |
-| Lower memory overhead | Higher memory overhead |
-| No hashing or resizing | Hashing and possible resizing |
-
-### Key takeaways
-
-- `HashSet<T>` → Track existence.
-- `Dictionary<T, int>` → Track frequency for arbitrary keys.
-- `int[]` → Track frequency for a small, fixed key range.
-- Always verify input constraints before choosing a frequency array.
-- Negative frequencies during a combined increment/decrement loop are valid; check final frequencies after processing both inputs.
-
-**Rule of thumb:** When keys can be efficiently mapped to a small, contiguous range of integer indexes, consider a frequency array before a dictionary.
-
-# Frequency Consumption Pattern
-
-## Overview
-
-Track available occurrences of elements and consume them as required. Return false when demand exceeds availability.
-
-## When to use
-
-- Inventory availability validation.
-- Constructing one collection from another.
-- Matching elements with limited occurrences.
-- Comparing available and required quantities.
-- Intersecting collections while preserving duplicates.
-
-## Core Concept
-
-1. Build a frequency array or dictionary from available elements.
-2. Decrement frequencies for required elements.
-3. Return false if a required frequency is unavailable.
-
-## Frequency Array — Ransom Note (LC 383)
+**Template — [LC 383: Ransom Note](https://leetcode.com/problems/ransom-note/)**
 
 ```csharp
 public bool CanConstruct(string ransomNote, string magazine)
@@ -192,7 +176,6 @@ public bool CanConstruct(string ransomNote, string magazine)
         return false;
 
     int[] counts = new int[26];
-
     foreach (char c in magazine)
         counts[c - 'a']++;
 
@@ -201,134 +184,128 @@ public bool CanConstruct(string ransomNote, string magazine)
         if (--counts[c - 'a'] < 0)
             return false;
     }
-
     return true;
 }
 ```
 
-## Dictionary Pattern
+**Dictionary equivalent** (inside the demand loop; counts already built):
 
 ```csharp
-if (!counts.TryGetValue(item, out var count) || count == 0)
+if (!counts.TryGetValue(item, out int count) || count == 0)
     return false;
-
 counts[item] = count - 1;
 ```
 
-## Complexity
+**Remember:** Build supply first, then consume demand. Positive leftovers are allowed. Negative counts mean insufficient supply, so return immediately.
 
-- Time: O(n + m).
-- Frequency array space: O(1) for a fixed key range.
-- Frequency dictionary space: O(k).
-- Supports early termination.
+**Pitfall:** `--count` checks the updated value; `count--` checks the old value. Early negative-count validation is safe here because no later operation restores supply.
 
-## Key Takeaways
+## 6. Two-pass frequency lookup
 
-- Increment to build available inventory.
-- Decrement to consume available inventory.
-- Negative frequency indicates insufficient availability.
-- Positive remaining frequencies are acceptable.
-- Pre-decrement (`--count`) updates the value before evaluating it.
-- Validate during consumption when no later operation can restore the consumed frequency.
+**When:** Find the first item satisfying a frequency condition while preserving original order.
 
-## Related Patterns
-
-- Membership consumption: `HashSet.Remove()` — consume an element once.
-- Frequency consumption: `Dictionary<T, int>` — consume an element multiple times.
-- Frequency matching: All final frequencies must be zero.
-
-**Rule of thumb:** When elements have limited availability and can only be used a certain number of times, consider the frequency consumption pattern.
-
-## 3. Complement Lookup Pattern — Dictionary
-
-Find a matching element by calculating the required value instead of repeatedly searching a collection.
-
-### When to use
-- Finding pairs that satisfy a target sum.
-- Finding complementary or matching elements.
-- Retrieving associated indexes or values.
-- Eliminating nested searches.
-
-### Core idea
+**Template — [LC 387: First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/)**
 
 ```csharp
-int complement = target - current;
+public int FirstUniqChar(string s)
+{
+    int[] counts = new int[26];
+    foreach (char c in s)
+        counts[c - 'a']++;
+
+    for (int i = 0; i < s.Length; i++)
+    {
+        if (counts[s[i] - 'a'] == 1)
+            return i;
+    }
+    return -1;
+}
 ```
 
-Instead of searching for both numbers, calculate the missing number and check whether it has already been encountered.
+**Remember:** Pass 1 builds frequencies; pass 2 scans the original input. `== 1` means unique; `> 1` means repeated. Two consecutive O(n) loops are O(n), not O(n²).
 
-### Pattern — Two Sum (LC 1)
+**Pitfall:** Do not scan the frequency array to find the first original occurrence; its indexes represent characters, not input positions. With a dictionary built from the same input, `counts[s[i]]` is safe because the key is guaranteed to exist.
+
+## 7. Complement lookup
+
+**When:** Find a pair satisfying a target sum without a nested search.
+
+**Core idea:** `complement = target - current`.
+
+**Template — [LC 1: Two Sum](https://leetcode.com/problems/two-sum/)**
 
 ```csharp
 public int[] TwoSum(int[] nums, int target)
 {
     var lookup = new Dictionary<int, int>();
-
     for (int i = 0; i < nums.Length; i++)
     {
         int complement = target - nums[i];
-
-        if (lookup.TryGetValue(complement, out var index))
-        {
+        if (lookup.TryGetValue(complement, out int index))
             return new int[] { index, i };
-        }
 
         lookup[nums[i]] = i;
     }
-
     return Array.Empty<int>();
 }
 ```
 
-### Complexity
-- Time: O(n) average.
-- Auxiliary space: O(n) worst case.
-- Lookup: O(1) average.
+**Remember:** Key = number, value = original index. Use a HashSet instead if only pair existence or actual numbers are needed.
 
-### Key takeaways
-- Key represents the number.
-- Value represents the original index.
-- Search before inserting to avoid matching an element with itself.
-- Handles duplicate numbers.
-- Supports early termination.
-- Use HashSet if only existence matters.
-- Use Dictionary if associated information is required.
+**Pitfall:** Search before inserting to avoid matching the current element with itself. This also handles `[3, 3]`, target `6`. Do not build a dictionary directly from duplicate keys with `ToDictionary()`.
 
-**Rule of thumb:** When searching for a pair that satisfies a relationship, calculate the required complement and use a hash-based lookup instead of a nested loop.
+## 8. Running maximum and threshold
 
-## 4. Boyer-Moore Majority Vote Algorithm
+**When:** Find the most frequent item or return when a required frequency is reached.
 
-## Overview
+**Running maximum** (inside the frequency-counting loop):
 
-An efficient algorithm to find the majority element in a collection using **O(n) time and O(1) space**, without using a Dictionary, HashSet, or sorting.
+```csharp
+counts.TryGetValue(num, out int count);
+counts[num] = ++count;
+if (count > maxCount)
+{
+    maxCount = count;
+    maxKey = num;
+}
+```
 
-A majority element appears more than `n / 2` times in a collection.
+Initialize `maxCount` and `maxKey` before the loop; handle empty input if allowed.
 
-**Example:** LeetCode 169 — Majority Element.
+**Threshold — [LC 169: Majority Element](https://leetcode.com/problems/majority-element/)**
 
-## Core Concept — Pairwise Cancellation
+```csharp
+public int MajorityElement(int[] nums)
+{
+    var counts = new Dictionary<int, int>();
+    int threshold = nums.Length / 2;
+    foreach (int num in nums)
+    {
+        counts.TryGetValue(num, out int count);
+        counts[num] = ++count;
+        if (count > threshold)
+            return num;
+    }
+    throw new InvalidOperationException("No majority element.");
+}
+```
 
-The algorithm maintains two variables:
+**Remember:** Update the maximum while counting instead of scanning the dictionary again. A known threshold permits early termination.
 
-- `candidate`: Potential majority element.
-- `count`: Remaining vote balance after cancellations.
+**Pitfall:** The most frequent element is not necessarily a majority. Majority means strictly more than half, not half or more.
 
-For every element:
+## 9. Boyer-Moore majority vote
 
-1. If `count == 0`, select the current element as the new candidate.
-2. If the element matches the candidate, increment `count`.
-3. Otherwise, decrement `count`.
-4. Return the final candidate.
+**When:** Find a strict majority in O(n) time and O(1) space; no frequency table needed.
 
-## C# Implementation
+**Template — LC 169 (majority guaranteed)**
 
 ```csharp
 public int MajorityElement(int[] nums)
 {
     int candidate = 0;
     int count = 0;
-
-    foreach (var num in nums)
+    foreach (int num in nums)
     {
         if (count == 0)
             candidate = num;
@@ -338,16 +315,13 @@ public int MajorityElement(int[] nums)
         else
             count--;
     }
-
     return candidate;
 }
 ```
 
-## Dry Run
+**Dry run:** `[2, 2, 1, 1, 1, 2, 2]`
 
-Input: `[2, 2, 1, 1, 1, 2, 2]`
-
-| Element | Candidate | Count |
+| Number | Candidate | Vote balance |
 |---|---|---|
 | 2 | 2 | 1 |
 | 2 | 2 | 2 |
@@ -357,109 +331,38 @@ Input: `[2, 2, 1, 1, 1, 2, 2]`
 | 2 | 1 | 0 |
 | 2 | 2 | 1 |
 
-**Output:** `2`
+**Why it works:** Each pair of different elements cancels. The strict majority has more occurrences than all other elements combined, so it cannot be eliminated.
 
-## Why It Works
-
-Each pair of different elements cancels each other out.
-
-Since the majority element occurs more than all other elements combined, it cannot be completely eliminated through pairwise cancellation.
-
-## Complexity
-
-- Time: O(n)
-- Auxiliary space: O(1)
-- Single pass when majority is guaranteed.
-- No additional collections.
-- Does not modify the input.
-
-## Important Considerations
-
-- `count` represents the remaining vote balance, NOT the actual frequency.
-- A majority element must occur strictly more than `n / 2` times.
-- Majority element and most frequent element are not necessarily the same.
-- If a majority element is not guaranteed, perform a second pass to verify the candidate's actual frequency.
+**Pitfall:** `count` is the remaining vote balance, not the actual frequency. If a majority is not guaranteed, verify the candidate with a second pass (also handle empty input):
 
 ```csharp
 int frequency = 0;
-
-foreach (var num in nums)
-{
+foreach (int num in nums)
     if (num == candidate)
         frequency++;
-}
-
 bool isMajority = frequency > nums.Length / 2;
 ```
 
-## Comparison
-
-| Approach | Time | Space |
+| Approach | Time | Auxiliary space |
 |---|---|---|
-| Frequency Dictionary | O(n) average | O(n) |
-| Sorting | O(n log n) | O(log n) |
+| Frequency dictionary | O(n) avg. | O(k) |
+| Sorting (mutates input) | O(n log n) | O(log n) stack |
 | Boyer-Moore | O(n) | O(1) |
 
-## Rule of Thumb
+## Final revision checklist
 
-- **Find the most frequent element:** Frequency Dictionary.
-- **Find an element occurring more than n/2 times:** Boyer-Moore.
-- **Track whether an element exists:** HashSet.
+| Question | Recall |
+|---|---|
+| Duplicate? | `!seen.Add(item)` |
+| Exists without modifying? | `seen.Contains(item)` |
+| Match only once? | `lookup.Remove(item)` |
+| Count occurrences? | `TryGetValue` then increment |
+| Small fixed alphabet? | `counts[c - 'a']++` |
+| Equal frequencies? | All final balances zero |
+| Enough supply? | No negative balance during consumption |
+| First unique by position? | Count, then scan original input |
+| Pair with target sum? | Look up `target - current` before inserting |
+| Highest frequency? | Track running maximum |
+| Strict majority? | Candidate + vote cancellation |
 
-**Key pattern:** Candidate selection + pairwise cancellation.
-
-**Mental model:** When opposing votes cancel each other, the true majority survives.
-
-## 5. Two-Pass Frequency Lookup Pattern
-
-### When to use
-
-- Find the first unique element.
-- Find the first repeating element by original position.
-- Find elements that satisfy a frequency condition.
-- Preserve original ordering while using frequency information.
-
-### Core idea
-
-**Pass 1:** Build a frequency array or dictionary.
-
-**Pass 2:** Iterate over the original collection and evaluate the frequency condition.
-
-### Example — First Unique Character (LC 387)
-
-```csharp
-public int FirstUniqChar(string s)
-{
-    int[] counts = new int[26];
-
-    foreach (char c in s)
-    {
-        counts[c - 'a']++;
-    }
-
-    for (int i = 0; i < s.Length; i++)
-    {
-        if (counts[s[i] - 'a'] == 1)
-            return i;
-    }
-
-    return -1;
-}
-```
-
-### Complexity
-
-- Time: O(n)
-- Space: O(1) for a fixed-range frequency array.
-- Space: O(k) for a frequency dictionary.
-
-### Key takeaways
-
-- Frequency `== 1`: Unique element.
-- Frequency `> 1`: Repeated element.
-- Frequency array: Small, fixed key range.
-- Frequency dictionary: Arbitrary or sparse key range.
-- Iterate over the original collection when ordering matters.
-- Two consecutive O(n) loops still give O(n) complexity.
-
-**Rule of thumb:** When a requirement depends on both frequency and original ordering, consider the two-pass frequency lookup pattern.
+Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
