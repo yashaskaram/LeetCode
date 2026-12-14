@@ -16,6 +16,7 @@
 | [8. Running maximum and threshold](#8-running-maximum-and-threshold) | Highest count / required count | Dictionary + counter | O(n) avg. | O(k) | LC 169 |
 | [9. Boyer-Moore majority vote](#9-boyer-moore-majority-vote) | Occurs more than half the time | Two variables | O(n) | O(1) | LC 169 |
 | [10. Two pointers](#10-two-pointers) | Compare two sorted collections | Two indexes | O(n + m) | O(1) working* | LC 350 |
+| [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
 
@@ -32,6 +33,7 @@
 | Original order or index | Scan the original array/string/list |
 | Guaranteed strict majority only | Boyer-Moore |
 | Compare sorted collections | Two pointers |
+| Unique elements absent from another collection | Set difference |
 
 ## 1. Membership tracking
 
@@ -62,6 +64,7 @@ public bool ContainsDuplicate(int[] nums)
 | `Count` | Number of unique elements | No |
 | `SetEquals(other)` | Same distinct elements | No |
 | `IntersectWith(other)` | Retain common elements | Yes |
+| `ExceptWith(other)` | Remove common elements | Yes |
 
 **Pitfall:** A set discards duplicate counts and does not guarantee enumeration order. It cannot determine whether two strings are anagrams.
 
@@ -387,6 +390,44 @@ return result.ToArray();
 
 **Pitfalls:** Check both pointer boundaries before indexing. `Array.Sort()` mutates the input. LINQ `Intersect()` returns distinct values and does not preserve matching duplicates.
 
+## 11. Set difference
+
+**When:** Find distinct elements in one collection that are absent from another.
+
+**Template — [LC 2215: Find the Difference of Two Arrays](https://leetcode.com/problems/find-the-difference-of-two-arrays/)**
+
+```csharp
+public IList<IList<int>> FindDifference(int[] nums1, int[] nums2)
+{
+    var set1 = new HashSet<int>(nums1);
+    var set2 = new HashSet<int>(nums2);
+
+    set1.ExceptWith(nums2);
+    set2.ExceptWith(nums1);
+
+    return new List<IList<int>>
+    {
+        new List<int>(set1),
+        new List<int>(set2)
+    };
+}
+```
+
+**LINQ alternative:** `nums1.Except(nums2).ToList()` and `nums2.Except(nums1).ToList()`.
+
+**Remember:** Difference is directional: A − B is not generally B − A. Both methods produce unique elements. `ExceptWith()` mutates the set; LINQ `Except()` does not and is deferred until enumeration.
+
+**Complexity:** O(n + m) average time and O(n + m) auxiliary space for both directions.
+
+**Pitfall:** Do not compute the second difference against a set already modified by the first difference. Use the original inputs.
+
+| Operation | HashSet method (mutating) | LINQ equivalent |
+|---|---|---|
+| Common elements | `IntersectWith()` | `Intersect()` |
+| All unique elements | `UnionWith()` | `Union()` |
+| Only in first collection | `ExceptWith()` | `Except()` |
+| Exclusive to either collection | `SymmetricExceptWith()` | No direct equivalent |
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -403,5 +444,6 @@ return result.ToArray();
 | Highest frequency? | Track running maximum |
 | Strict majority? | Candidate + vote cancellation |
 | Compare sorted collections? | Advance the smaller pointer; advance both on a match |
+| Unique elements exclusive to one input? | `Except()` or `ExceptWith()` |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
