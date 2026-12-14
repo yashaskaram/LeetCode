@@ -16,7 +16,11 @@
 | [8. Running maximum and threshold](#8-running-maximum-and-threshold) | Highest count / required count | Dictionary + counter | O(n) avg. | O(k) | LC 169 |
 | [9. Boyer-Moore majority vote](#9-boyer-moore-majority-vote) | Occurs more than half the time | Two variables | O(n) | O(1) | LC 169 |
 
+| [10. Two pointers](#10-two-pointers) | Compare two sorted collections | Two indexes | O(n + m) | O(1) working* | LC 350 |
+
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
+
+*For two pointers, working space excludes result construction and storage; sorting unsorted inputs adds time and stack space.
 
 ## Choose the collection
 
@@ -28,6 +32,7 @@
 | Associated index or object | `Dictionary<TKey, TValue>` |
 | Original order or index | Scan the original array/string/list |
 | Guaranteed strict majority only | Boyer-Moore |
+| Compare sorted collections | Two pointers |
 
 ## 1. Membership tracking
 
@@ -349,6 +354,40 @@ bool isMajority = frequency > nums.Length / 2;
 | Sorting (mutates input) | O(n log n) | O(log n) stack |
 | Boyer-Moore | O(n) | O(1) |
 
+## 10. Two pointers
+
+**When:** Compare or intersect two sorted collections without nested searches.
+
+**Template — [LC 350: Intersection of Two Arrays II](https://leetcode.com/problems/intersection-of-two-arrays-ii/)**
+
+```csharp
+// Assumes both arrays are already sorted.
+int i = 0, j = 0;
+var result = new List<int>();
+
+while (i < nums1.Length && j < nums2.Length)
+{
+    if (nums1[i] == nums2[j])
+    {
+        result.Add(nums1[i]);
+        i++;
+        j++;
+    }
+    else if (nums1[i] < nums2[j])
+        i++;
+    else
+        j++;
+}
+
+return result.ToArray();
+```
+
+**Remember:** On a match, advance both pointers. Otherwise, advance the pointer to the smaller element. Sorted order makes it safe to discard that element. Matching duplicates are preserved.
+
+**Complexity:** O(n + m) time for sorted inputs; O(1) working space excluding result construction and storage. The result list uses O(min(n, m)) space in the worst case. Sorting unsorted arrays adds O(n log n + m log m) time and sorting-stack space.
+
+**Pitfalls:** Check both pointer boundaries before indexing. `Array.Sort()` mutates the input. LINQ `Intersect()` returns distinct values and does not preserve matching duplicates.
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -364,5 +403,6 @@ bool isMajority = frequency > nums.Length / 2;
 | Pair with target sum? | Look up `target - current` before inserting |
 | Highest frequency? | Track running maximum |
 | Strict majority? | Candidate + vote cancellation |
+| Compare sorted collections? | Advance the smaller pointer; advance both on a match |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
