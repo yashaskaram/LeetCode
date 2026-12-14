@@ -15,7 +15,6 @@
 | [7. Complement lookup](#7-complement-lookup) | Find the missing partner | `Dictionary<TKey, TValue>` | O(n) avg. | O(n) | LC 1 |
 | [8. Running maximum and threshold](#8-running-maximum-and-threshold) | Highest count / required count | Dictionary + counter | O(n) avg. | O(k) | LC 169 |
 | [9. Boyer-Moore majority vote](#9-boyer-moore-majority-vote) | Occurs more than half the time | Two variables | O(n) | O(1) | LC 169 |
-
 | [10. Two pointers](#10-two-pointers) | Compare two sorted collections | Two indexes | O(n + m) | O(1) working* | LC 350 |
 
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
