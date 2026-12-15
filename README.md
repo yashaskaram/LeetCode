@@ -17,6 +17,7 @@
 | [9. Boyer-Moore majority vote](#9-boyer-moore-majority-vote) | Occurs more than half the time | Two variables | O(n) | O(1) | LC 169 |
 | [10. Two pointers](#10-two-pointers) | Compare two sorted collections | Two indexes | O(n + m) | O(1) working* | LC 350 |
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
+| [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
 
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
 
@@ -34,6 +35,7 @@
 | Guaranteed strict majority only | Boyer-Moore |
 | Compare sorted collections | Two pointers |
 | Unique elements absent from another collection | Set difference |
+| Consistent one-to-one relationships | Dictionary + HashSet or two dictionaries |
 
 ## 1. Membership tracking
 
@@ -428,6 +430,48 @@ public IList<IList<int>> FindDifference(int[] nums1, int[] nums2)
 | Only in first collection | `ExceptWith()` | `Except()` |
 | Exclusive to either collection | `SymmetricExceptWith()` | No direct equivalent |
 
+## 12. One-to-one mapping
+
+**When:** Match two sequences while ensuring each source maps consistently to exactly one target and no two sources share a target.
+
+**Template — [LC 205: Isomorphic Strings](https://leetcode.com/problems/isomorphic-strings/)**
+
+```csharp
+public bool IsIsomorphic(string s, string t)
+{
+    if (s.Length != t.Length)
+        return false;
+
+    var mapping = new Dictionary<char, char>();
+    var used = new HashSet<char>();
+
+    for (int i = 0; i < s.Length; i++)
+    {
+        if (mapping.TryGetValue(s[i], out var target))
+        {
+            if (target != t[i])
+                return false;
+        }
+        else
+        {
+            if (!used.Add(t[i]))
+                return false;
+
+            mapping[s[i]] = t[i];
+        }
+    }
+    return true;
+}
+```
+
+**Remember:** Dictionary enforces consistent source mappings; HashSet enforces unique targets. Two dictionaries (forward and reverse) also work.
+
+**Complexity:** O(n) average time, O(k) auxiliary space for k distinct source characters (O(1) for a fixed alphabet).
+
+**Pitfalls:** A dictionary does not guarantee unique values. Check target uniqueness only when creating a new mapping. `"ab"` / `"cc"` and `"aa"` / `"ab"` must fail; `"egg"` / `"add"` must pass.
+
+**Related practice:** [LC 290: Word Pattern](https://leetcode.com/problems/word-pattern/).
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -445,5 +489,6 @@ public IList<IList<int>> FindDifference(int[] nums1, int[] nums2)
 | Strict majority? | Candidate + vote cancellation |
 | Compare sorted collections? | Advance the smaller pointer; advance both on a match |
 | Unique elements exclusive to one input? | `Except()` or `ExceptWith()` |
+| Consistent one-to-one mapping? | Dictionary + HashSet of used targets |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
