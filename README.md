@@ -15,7 +15,7 @@
 | [7. Complement lookup](#7-complement-lookup) | Find the missing partner | `Dictionary<TKey, TValue>` | O(n) avg. | O(n) | LC 1 |
 | [8. Running maximum and threshold](#8-running-maximum-and-threshold) | Highest count / required count | Dictionary + counter | O(n) avg. | O(k) | LC 169 |
 | [9. Boyer-Moore majority vote](#9-boyer-moore-majority-vote) | Occurs more than half the time | Two variables | O(n) | O(1) | LC 169 |
-| [10. Two pointers](#10-two-pointers) | Compare two sorted collections | Two indexes | O(n + m) | O(1) working* | LC 350 |
+| [10. Two pointers](#10-two-pointers) | Compare sorted collections or opposite ends | Two indexes | O(n + m) / O(n) | O(1) working* | LC 350, 125 |
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
 
@@ -34,6 +34,7 @@
 | Original order or index | Scan the original array/string/list |
 | Guaranteed strict majority only | Boyer-Moore |
 | Compare sorted collections | Two pointers |
+| Compare symmetric positions without copying | Opposite-direction pointers |
 | Unique elements absent from another collection | Set difference |
 | Consistent one-to-one relationships | Dictionary + HashSet or two dictionaries |
 
@@ -360,6 +361,8 @@ bool isMajority = frequency > nums.Length / 2;
 
 ## 10. Two pointers
 
+### 10.1 Parallel traversal
+
 **When:** Compare or intersect two sorted collections without nested searches.
 
 **Template — [LC 350: Intersection of Two Arrays II](https://leetcode.com/problems/intersection-of-two-arrays-ii/)**
@@ -391,6 +394,49 @@ return result.ToArray();
 **Complexity:** O(n + m) time for sorted inputs; O(1) working space excluding result construction and storage. The result list uses O(min(n, m)) space in the worst case. Sorting unsorted arrays adds O(n log n + m log m) time and sorting-stack space.
 
 **Pitfalls:** Check both pointer boundaries before indexing. `Array.Sort()` mutates the input. LINQ `Intersect()` returns distinct values and does not preserve matching duplicates.
+
+### 10.2 Opposite-direction pointers (inward traversal)
+
+**When:** Compare symmetric positions, validate a palindrome or process an array from both ends without extra storage.
+
+**Template — [LC 125: Valid Palindrome](https://leetcode.com/problems/valid-palindrome/)**
+
+```csharp
+public bool IsPalindrome(string s)
+{
+    int left = 0, right = s.Length - 1;
+
+    while (left < right)
+    {
+        if (!char.IsLetterOrDigit(s[left]))
+        {
+            left++;
+            continue;
+        }
+
+        if (!char.IsLetterOrDigit(s[right]))
+        {
+            right--;
+            continue;
+        }
+
+        if (char.ToLowerInvariant(s[left]) !=
+            char.ToLowerInvariant(s[right]))
+            return false;
+
+        left++;
+        right--;
+    }
+
+    return true;
+}
+```
+
+**Remember:** Start at opposite ends, skip irrelevant elements independently, compare valid elements, and move both pointers inward. Stop when they meet or cross.
+
+**Complexity:** O(n) time and O(1) auxiliary space. Creating a cleaned copy first is also correct but requires O(n) auxiliary space.
+
+**Pitfalls:** Recheck the loop boundary after skipping an element. Do not move both pointers when only one element needs skipping. A string with no alphanumeric characters is a valid palindrome under LC 125's rules.
 
 ## 11. Set difference
 
@@ -488,6 +534,7 @@ public bool IsIsomorphic(string s, string t)
 | Highest frequency? | Track running maximum |
 | Strict majority? | Candidate + vote cancellation |
 | Compare sorted collections? | Advance the smaller pointer; advance both on a match |
+| Compare opposite ends? | Move inward while left < right; skip invalid items independently |
 | Unique elements exclusive to one input? | `Except()` or `ExceptWith()` |
 | Consistent one-to-one mapping? | Dictionary + HashSet of used targets |
 
