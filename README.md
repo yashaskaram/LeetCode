@@ -15,7 +15,7 @@
 | [7. Complement lookup](#7-complement-lookup) | Find the missing partner | `Dictionary<TKey, TValue>` | O(n) avg. | O(n) | LC 1 |
 | [8. Running maximum and threshold](#8-running-maximum-and-threshold) | Highest count / required count | Dictionary + counter | O(n) avg. | O(k) | LC 169 |
 | [9. Boyer-Moore majority vote](#9-boyer-moore-majority-vote) | Occurs more than half the time | Two variables | O(n) | O(1) | LC 169 |
-| [10. Two pointers](#10-two-pointers) | Compare sorted collections or opposite ends | Two indexes | O(n + m) / O(n) | O(1) working* | LC 350, 125 |
+| [10. Two pointers](#10-two-pointers) | Compare sorted collections, opposite ends, or compact in place | Two indexes | O(n + m) / O(n) | O(1) working* | LC 350, 125, 283 |
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
 
@@ -35,6 +35,7 @@
 | Guaranteed strict majority only | Boyer-Moore |
 | Compare sorted collections | Two pointers |
 | Compare symmetric positions without copying | Opposite-direction pointers |
+| Compact accepted elements in place | Same-direction read/write pointers |
 | Unique elements absent from another collection | Set difference |
 | Consistent one-to-one relationships | Dictionary + HashSet or two dictionaries |
 
@@ -438,6 +439,38 @@ public bool IsPalindrome(string s)
 
 **Pitfalls:** Recheck the loop boundary after skipping an element. Do not move both pointers when only one element needs skipping. A string with no alphanumeric characters is a valid palindrome under LC 125's rules.
 
+### 10.3 Same-direction pointers (read/write)
+
+**When:** Move or compact selected elements in place while preserving their relative order, such as moving zeroes or removing duplicates.
+
+**Template — [LC 283: Move Zeroes](https://leetcode.com/problems/move-zeroes/)**
+
+```csharp
+public void MoveZeroes(int[] nums)
+{
+    int write = 0;
+
+    for (int read = 0; read < nums.Length; read++)
+    {
+        if (nums[read] != 0)
+        {
+            if (write != read)
+                (nums[write], nums[read]) = (nums[read], nums[write]);
+
+            write++;
+        }
+    }
+}
+```
+
+**Remember:** Read scans every element; write marks the next position for an accepted element. Advance write only after accepting an element. The prefix before write contains the processed non-zero elements in original order; the processed region from write to read (exclusive, before processing read) contains zeroes.
+
+**Complexity:** O(n) time and O(1) auxiliary space. Skip self-swaps when read equals write.
+
+**Alternative:** Copy each non-zero value to the next write position, then fill the remaining positions with zeroes; also O(n) time and O(1) auxiliary space.
+
+**Pitfalls:** Every loop iteration must advance a pointer or exit. Start both pointers at zero so the first element is processed. Do not advance write when skipping zeroes. Preserve the original non-zero ordering.
+
 ## 11. Set difference
 
 **When:** Find distinct elements in one collection that are absent from another.
@@ -535,6 +568,7 @@ public bool IsIsomorphic(string s, string t)
 | Strict majority? | Candidate + vote cancellation |
 | Compare sorted collections? | Advance the smaller pointer; advance both on a match |
 | Compare opposite ends? | Move inward while left < right; skip invalid items independently |
+| Compact elements preserving order? | Read every element; advance write only for accepted elements |
 | Unique elements exclusive to one input? | `Except()` or `ExceptWith()` |
 | Consistent one-to-one mapping? | Dictionary + HashSet of used targets |
 
