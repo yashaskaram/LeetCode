@@ -15,7 +15,7 @@
 | [7. Complement lookup](#7-complement-lookup) | Find the missing partner | `Dictionary<TKey, TValue>` | O(n) avg. | O(n) | LC 1 |
 | [8. Running maximum and threshold](#8-running-maximum-and-threshold) | Highest count / required count | Dictionary + counter | O(n) avg. | O(k) | LC 169 |
 | [9. Boyer-Moore majority vote](#9-boyer-moore-majority-vote) | Occurs more than half the time | Two variables | O(n) | O(1) | LC 169 |
-| [10. Two pointers](#10-two-pointers) | Compare sorted collections, opposite ends, or compact in place | Two indexes | O(n + m) / O(n) | O(1) working* | LC 350, 125, 283 |
+| [10. Two pointers](#10-two-pointers) | Compare, compact, or merge in place | Read/write indexes | O(n + m) / O(n) | O(1) working* | LC 350, 125, 283, 88 |
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
 
@@ -36,6 +36,7 @@
 | Compare sorted collections | Two pointers |
 | Compare symmetric positions without copying | Opposite-direction pointers |
 | Compact accepted elements in place | Same-direction read/write pointers |
+| Merge sorted inputs into space at the end | Backward merge |
 | Unique elements absent from another collection | Set difference |
 | Consistent one-to-one relationships | Dictionary + HashSet or two dictionaries |
 
@@ -471,6 +472,35 @@ public void MoveZeroes(int[] nums)
 
 **Pitfalls:** Every loop iteration must advance a pointer or exit. Start both pointers at zero so the first element is processed. Do not advance write when skipping zeroes. Preserve the original non-zero ordering.
 
+### 10.4 Backward merge (parallel read pointers + write pointer)
+
+**When:** Merge sorted inputs in place when the destination has unused capacity at the end. Filling from right to left protects unread elements.
+
+**Template — [LC 88: Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/)**
+
+```csharp
+public void Merge(int[] nums1, int m, int[] nums2, int n)
+{
+    int p1 = m - 1;
+    int p2 = n - 1;
+    int write = m + n - 1;
+
+    while (p2 >= 0)
+    {
+        if (p1 >= 0 && nums1[p1] > nums2[p2])
+            nums1[write--] = nums1[p1--];
+        else
+            nums1[write--] = nums2[p2--];
+    }
+}
+```
+
+**Remember:** p1 and p2 track the largest remaining elements; write tracks the next destination. Copy the larger value; decrement its read pointer and write. The suffix after write is already merged. When p2 is exhausted, any remaining nums1 elements are already in place.
+
+**Complexity:** O(m + n) time, O(1) auxiliary space.
+
+**Pitfalls:** Initialize read pointers to valid count minus one (including -1 for empty inputs). Guard p1 before indexing. Do not stop just because p1 has reached -1. Copy values rather than swapping; the destination contains no data that needs preserving. Equal values can be taken from either side.
+
 ## 11. Set difference
 
 **When:** Find distinct elements in one collection that are absent from another.
@@ -569,6 +599,7 @@ public bool IsIsomorphic(string s, string t)
 | Compare sorted collections? | Advance the smaller pointer; advance both on a match |
 | Compare opposite ends? | Move inward while left < right; skip invalid items independently |
 | Compact elements preserving order? | Read every element; advance write only for accepted elements |
+| Merge sorted inputs in place? | Fill from the end; copy the larger remaining element |
 | Unique elements exclusive to one input? | `Except()` or `ExceptWith()` |
 | Consistent one-to-one mapping? | Dictionary + HashSet of used targets |
 
