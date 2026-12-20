@@ -15,7 +15,7 @@
 | [7. Complement lookup](#7-complement-lookup) | Find the missing partner | `Dictionary<TKey, TValue>` | O(n) avg. | O(n) | LC 1 |
 | [8. Running maximum and threshold](#8-running-maximum-and-threshold) | Highest count / required count | Dictionary + counter | O(n) avg. | O(k) | LC 169 |
 | [9. Boyer-Moore majority vote](#9-boyer-moore-majority-vote) | Occurs more than half the time | Two variables | O(n) | O(1) | LC 169 |
-| [10. Two pointers](#10-two-pointers) | Compare, compact, or merge in place | Read/write indexes | O(n + m) / O(n) | O(1) working* | LC 350, 125, 283, 88 |
+| [10. Two pointers](#10-two-pointers) | Compare, compact, or merge in place | Read/write indexes | O(n + m) / O(n) | O(1) working* | LC 350, 125, 283, 88, 167 |
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
 
@@ -37,6 +37,7 @@
 | Compare symmetric positions without copying | Opposite-direction pointers |
 | Compact accepted elements in place | Same-direction read/write pointers |
 | Merge sorted inputs into space at the end | Backward merge |
+| Target sum in a sorted array | Conditional inward pointers |
 | Unique elements absent from another collection | Set difference |
 | Consistent one-to-one relationships | Dictionary + HashSet or two dictionaries |
 
@@ -501,6 +502,36 @@ public void Merge(int[] nums1, int m, int[] nums2, int n)
 
 **Pitfalls:** Initialize read pointers to valid count minus one (including -1 for empty inputs). Guard p1 before indexing. Do not stop just because p1 has reached -1. Copy values rather than swapping; the destination contains no data that needs preserving. Equal values can be taken from either side.
 
+### 10.5 Sorted pair search (conditional inward movement)
+
+**When:** Find a pair meeting a target sum in a sorted array without a hash table.
+
+**Template — [LC 167: Two Sum II](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/)**
+
+```csharp
+public int[] TwoSum(int[] numbers, int target)
+{
+    int left = 0, right = numbers.Length - 1;
+    while (left < right)
+    {
+        int sum = numbers[left] + numbers[right];
+        if (sum > target)
+            right--;
+        else if (sum < target)
+            left++;
+        else
+            return new[] { left + 1, right + 1 };
+    }
+    return Array.Empty<int>();
+}
+```
+
+**Remember:** If the sum is too small, even the largest remaining partner cannot match the left value, so discard left. If too large, even the smallest remaining partner cannot match the right value, so discard right.
+
+**Complexity:** O(n) time and O(1) auxiliary space.
+
+**Pitfalls:** Requires sorted input. Stop at left == right to avoid reusing an element. LC 167 asks for 1-based indices. Use a wider sum type if integer overflow is possible outside LC 167's constraints. For unsorted Two Sum, prefer the complement lookup pattern (#7).
+
 ## 11. Set difference
 
 **When:** Find distinct elements in one collection that are absent from another.
@@ -600,6 +631,7 @@ public bool IsIsomorphic(string s, string t)
 | Compare opposite ends? | Move inward while left < right; skip invalid items independently |
 | Compact elements preserving order? | Read every element; advance write only for accepted elements |
 | Merge sorted inputs in place? | Fill from the end; copy the larger remaining element |
+| Target sum in sorted input? | Sum too small: left++; sum too large: right-- |
 | Unique elements exclusive to one input? | `Except()` or `ExceptWith()` |
 | Consistent one-to-one mapping? | Dictionary + HashSet of used targets |
 
