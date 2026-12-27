@@ -18,6 +18,7 @@
 | [10. Two pointers](#10-two-pointers) | Compare, compact, or merge in place | Read/write indexes | O(n + m) / O(n) | O(1) working* | LC 350, 125, 283, 88, 167 |
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
+| [13. Sliding Window](#13-sliding-window) | Contiguous fixed-length subarray or substring | Two pointers + running state | O(n) | O(1) for running sum | LC 643 |
 
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
 
@@ -40,6 +41,7 @@
 | Target sum in a sorted array | Conditional inward pointers |
 | Unique elements absent from another collection | Set difference |
 | Consistent one-to-one relationships | Dictionary + HashSet or two dictionaries |
+| Fixed-length contiguous range | Fixed-size sliding window |
 
 ## 1. Membership tracking
 
@@ -612,6 +614,50 @@ public bool IsIsomorphic(string s, string t)
 
 **Related practice:** [LC 290: Word Pattern](https://leetcode.com/problems/word-pattern/).
 
+## 13. Sliding Window
+
+**When:** A problem asks about contiguous subarrays or substrings, and the window state can be updated efficiently as elements enter or leave.
+
+### 13.1 Fixed-size window
+
+**Recognition:** Exactly k consecutive elements; maximum/minimum sum or average of length k; count matching elements in a substring of length k.
+
+**Template — [LC 643: Maximum Average Subarray I](https://leetcode.com/problems/maximum-average-subarray-i/)**
+
+```csharp
+public double FindMaxAverage(int[] nums, int k)
+{
+    int left = 0;
+    int currentSum = 0;
+    int maxSum = int.MinValue;
+
+    for (int right = 0; right < nums.Length; right++)
+    {
+        currentSum += nums[right];
+
+        if (right - left + 1 == k)
+        {
+            maxSum = Math.Max(maxSum, currentSum);
+
+            currentSum -= nums[left];
+            left++;
+        }
+    }
+
+    return (double)maxSum / k;
+}
+```
+
+**Remember:** Add incoming element → if window size is k, process it → remove outgoing element → advance left. Maintain the window every time, even when the result does not improve.
+
+**Invariant:** When evaluating a window, currentSum equals the sum of exactly k consecutive elements from left through right (inclusive).
+
+**Complexity:** O(n) time, O(1) auxiliary space for a running sum. Other window state may require a set, dictionary, or frequency array.
+
+**Pitfalls:** Initialize a running maximum to int.MinValue (or the first complete window's sum), not zero, when negative values are possible. Do not remove an outgoing element only when a new maximum is found. For a fixed k, compare sums and divide once using floating-point division; do not round the answer. Assume 1 <= k <= nums.Length; use a wider sum type if the constraints permit overflow.
+
+**Related practice:** LC 1456 (vowel count), LC 567 and LC 438 (frequency comparisons).
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -634,5 +680,6 @@ public bool IsIsomorphic(string s, string t)
 | Target sum in sorted input? | Sum too small: left++; sum too large: right-- |
 | Unique elements exclusive to one input? | `Except()` or `ExceptWith()` |
 | Consistent one-to-one mapping? | Dictionary + HashSet of used targets |
+| Fixed-length contiguous range? | Add incoming, process at size k, remove outgoing unconditionally |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
