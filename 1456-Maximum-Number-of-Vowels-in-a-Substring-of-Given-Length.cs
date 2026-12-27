@@ -8,7 +8,7 @@ public class Solution {
 
         for(int right = 0; right < s.Length; right++)
         {
-            if(vowels.Contains(s[right], StringComparison.OrdinalIgnoreCase))
+            if(vowels.Contains(s[right]))
             {
                 currentVowels++;
             }
@@ -17,7 +17,10 @@ public class Solution {
             {
                 maxVowels = Math.Max(maxVowels, currentVowels);
 
-                if(vowels.Contains(s[left], StringComparison.OrdinalIgnoreCase))
+                if (maxVowels == k)
+                    return k;
+
+                if(vowels.Contains(s[left]))
                 {
                     currentVowels--;
                 }
