@@ -18,7 +18,7 @@
 | [10. Two pointers](#10-two-pointers) | Compare, compact, or merge in place | Read/write indexes | O(n + m) / O(n) | O(1) working* | LC 350, 125, 283, 88, 167 |
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
-| [13. Sliding Window](#13-sliding-window) | Contiguous subarray or substring, fixed length or validity condition | Two pointers + running state | O(n) avg. | O(1) for sum / O(k) for distinct keys | LC 643, 1456, 3 |
+| [13. Sliding Window](#13-sliding-window) | Contiguous subarray or substring, fixed length or validity condition | Two pointers + running state | O(n) avg. | O(1) for sum / O(k) for distinct keys | LC 643, 1456, 3, 209 |
 
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
 
@@ -42,7 +42,7 @@
 | Unique elements absent from another collection | Set difference |
 | Consistent one-to-one relationships | Dictionary + HashSet or two dictionaries |
 | Fixed-length contiguous range | Fixed-size sliding window |
-| Longest contiguous range satisfying a condition | Variable-size sliding window |
+| Longest or shortest contiguous range satisfying a condition | Variable-size sliding window |
 
 ## 1. Membership tracking
 
@@ -697,6 +697,47 @@ public int LengthOfLongestSubstring(string s)
 
 **Pitfalls:** Use while, not if: several elements may need to leave before validity is restored. Do not update the maximum while invalid. Return zero for an empty string. A HashSet alone does not represent multiplicities; use frequencies when the constraint allows repeated elements.
 
+### 13.3 Variable-size window — shortest valid window
+
+**Recognition:** Minimum-length contiguous subarray or substring satisfying a condition, where extending the window can establish validity and shrinking can lose it.
+
+**Template — [LC 209: Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/)**
+
+```csharp
+public int MinSubArrayLen(int target, int[] nums)
+{
+    int left = 0, sum = 0;
+    int minLength = int.MaxValue;
+
+    for (int right = 0; right < nums.Length; right++)
+    {
+        sum += nums[right];
+
+        while (sum >= target)
+        {
+            minLength = Math.Min(minLength, right - left + 1);
+            sum -= nums[left];
+            left++;
+        }
+    }
+
+    return minLength == int.MaxValue ? 0 : minLength;
+}
+```
+
+**Remember:** Expand → while valid, record minimum length → remove outgoing element → advance left. Record the candidate before shrinking.
+
+**Why it works:** With positive elements, extending cannot decrease the sum and shrinking cannot increase it. Each feasible window ending at right is shortened until invalid. Negative numbers break this monotonicity; do not apply the same sum-based approach blindly.
+
+**Complexity:** O(n) time, O(1) auxiliary space; each pointer advances at most n times.
+
+**Pitfalls:** The requirement is sum >= target, not equality. Initialize minLength to int.MaxValue, update with Math.Min, and return 0 if no valid window exists. Test target 7 with [8] (1), [2,3,1,2,4,3] (2), and [1,2] (0).
+
+| Goal | Shrink condition | Update result |
+|---|---|---|
+| Longest valid window | While invalid | After shrinking |
+| Shortest valid window | While valid | Before each shrink |
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -721,5 +762,6 @@ public int LengthOfLongestSubstring(string s)
 | Consistent one-to-one mapping? | Dictionary + HashSet of used targets |
 | Fixed-length contiguous range? | Add incoming, process at size k, remove outgoing unconditionally |
 | Longest valid contiguous range? | Expand, shrink until valid, update maximum |
+| Shortest valid contiguous range? | Expand, while valid update minimum then shrink |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
