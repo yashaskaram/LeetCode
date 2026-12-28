@@ -18,7 +18,7 @@
 | [10. Two pointers](#10-two-pointers) | Compare, compact, or merge in place | Read/write indexes | O(n + m) / O(n) | O(1) working* | LC 350, 125, 283, 88, 167 |
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
-| [13. Sliding Window](#13-sliding-window) | Contiguous fixed-length subarray or substring | Two pointers + running state | O(n) | O(1) for running sum | LC 643 |
+| [13. Sliding Window](#13-sliding-window) | Contiguous subarray or substring, fixed length or validity condition | Two pointers + running state | O(n) avg. | O(1) for sum / O(k) for distinct keys | LC 643, 1456, 3 |
 
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
 
@@ -42,6 +42,7 @@
 | Unique elements absent from another collection | Set difference |
 | Consistent one-to-one relationships | Dictionary + HashSet or two dictionaries |
 | Fixed-length contiguous range | Fixed-size sliding window |
+| Longest contiguous range satisfying a condition | Variable-size sliding window |
 
 ## 1. Membership tracking
 
@@ -658,6 +659,44 @@ public double FindMaxAverage(int[] nums, int k)
 
 **Related practice:** LC 1456 (vowel count), LC 567 and LC 438 (frequency comparisons).
 
+### 13.2 Variable-size window — longest valid window
+
+**Recognition:** Longest contiguous substring/subarray satisfying a constraint that can be restored by shrinking from the left.
+
+**Template — [LC 3: Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/)**
+
+```csharp
+public int LengthOfLongestSubstring(string s)
+{
+    int left = 0, maxLength = 0;
+    var seen = new HashSet<char>();
+
+    for (int right = 0; right < s.Length; right++)
+    {
+        while (seen.Contains(s[right]))
+        {
+            seen.Remove(s[left]);
+            left++;
+        }
+
+        seen.Add(s[right]);
+        maxLength = Math.Max(maxLength, right - left + 1);
+    }
+
+    return maxLength;
+}
+```
+
+**Remember:** Expand, shrink until valid, then update the maximum. Here, shrink before adding the incoming duplicate so the set correctly represents unique window characters.
+
+**Invariant:** After adding the incoming character, the set contains exactly the distinct characters in the valid window [left, right]. Window length = right - left + 1.
+
+**Complexity:** O(n) average time: both pointers only advance, so each character is added and removed at most once. O(min(n, alphabet size)) auxiliary space.
+
+**Alternative — last-seen index jump:** Maintain a Dictionary<char, int> of last-seen indices. On a match, set left = Math.Max(left, previousIndex + 1); then update the stored index and maximum length. This avoids repeated individual removals. Never move left backwards (test "abba"). Same asymptotic complexity.
+
+**Pitfalls:** Use while, not if: several elements may need to leave before validity is restored. Do not update the maximum while invalid. Return zero for an empty string. A HashSet alone does not represent multiplicities; use frequencies when the constraint allows repeated elements.
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -681,5 +720,6 @@ public double FindMaxAverage(int[] nums, int k)
 | Unique elements exclusive to one input? | `Except()` or `ExceptWith()` |
 | Consistent one-to-one mapping? | Dictionary + HashSet of used targets |
 | Fixed-length contiguous range? | Add incoming, process at size k, remove outgoing unconditionally |
+| Longest valid contiguous range? | Expand, shrink until valid, update maximum |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
