@@ -19,7 +19,7 @@
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
 | [13. Sliding Window](#13-sliding-window) | Contiguous subarray or substring, fixed length or validity condition | Two pointers + running state | O(n) avg. | O(1) for sum / O(k) for distinct keys | LC 643, 1456, 3, 209 |
-| [14. Prefix Sum](#14-prefix-sum) | Cumulative totals or contiguous range sums | Running total / prefix array | O(n) build | O(1) auxiliary for running total | LC 1480, 724 |
+| [14. Prefix Sum](#14-prefix-sum) | Cumulative totals or contiguous range sums | Running total / prefix array | O(n) build; O(1) range query | O(1) running total / O(n) stored prefix | LC 1480, 724, 303 |
 
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
 
@@ -46,6 +46,7 @@
 | Longest or shortest contiguous range satisfying a condition | Variable-size sliding window |
 | Cumulative totals or contiguous range sums | Prefix sum |
 | Equal sums on either side of an index | Total sum + running left sum |
+| Repeated immutable range-sum queries | Prefix array with leading zero |
 
 ## 1. Membership tracking
 
@@ -812,6 +813,40 @@ public int PivotIndex(int[] nums)
 
 **Pitfalls:** Do not include the current element on either side. Empty sides have sum zero. Return -1 when no pivot exists. Use long if cumulative sums may overflow.
 
+### 14.3 Prefix sum — precomputed range queries
+
+**Recognition:** Many sum queries over different contiguous ranges of an immutable array.
+
+**Template — [LC 303: Range Sum Query - Immutable](https://leetcode.com/problems/range-sum-query-immutable/)**
+
+```csharp
+public class NumArray
+{
+    private readonly int[] _prefixSum;
+
+    public NumArray(int[] nums)
+    {
+        _prefixSum = new int[nums.Length + 1];
+
+        for (int i = 0; i < nums.Length; i++)
+            _prefixSum[i + 1] = _prefixSum[i] + nums[i];
+    }
+
+    public int SumRange(int left, int right)
+    {
+        return _prefixSum[right + 1] - _prefixSum[left];
+    }
+}
+```
+
+**Remember:** prefix[i] = sum of the first i input elements. For inclusive [left, right], subtract prefix[left] from prefix[right + 1]. The leading zero handles left = 0 without a special case.
+
+**Example:** nums = [2,4,1,5,3]; prefix = [0,2,6,7,12,15]. SumRange(1,3) = prefix[4] - prefix[1] = 12 - 2 = 10.
+
+**Complexity:** O(n) preprocessing and storage, O(1) per query, O(n + Q) total for Q queries. Negative values are supported.
+
+**Pitfalls:** Do not confuse the array index with the number of elements in a prefix. The right endpoint is inclusive, so use right + 1. Prefix values become stale if the source changes; this approach assumes a fixed snapshot. Use long when required by numeric constraints. readonly prevents field reassignment, not mutation of its array contents; keep the array private.
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -839,5 +874,6 @@ public int PivotIndex(int[] nums)
 | Shortest valid contiguous range? | Expand, while valid update minimum then shrink |
 | Cumulative totals? | Running sum += current element |
 | Equal sums on either side of index? | rightSum = totalSum - leftSum - nums[i]; compare before updating leftSum |
+| Repeated immutable range sums? | Precompute n + 1 prefixes; prefix[right + 1] - prefix[left] |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
