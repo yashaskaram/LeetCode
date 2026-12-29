@@ -19,7 +19,7 @@
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
 | [13. Sliding Window](#13-sliding-window) | Contiguous subarray or substring, fixed length or validity condition | Two pointers + running state | O(n) avg. | O(1) for sum / O(k) for distinct keys | LC 643, 1456, 3, 209 |
-| [14. Prefix Sum](#14-prefix-sum) | Cumulative totals or contiguous range sums | Running total / prefix array | O(n) build | O(1) auxiliary for running total | LC 1480 |
+| [14. Prefix Sum](#14-prefix-sum) | Cumulative totals or contiguous range sums | Running total / prefix array | O(n) build | O(1) auxiliary for running total | LC 1480, 724 |
 
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
 
@@ -45,6 +45,7 @@
 | Fixed-length contiguous range | Fixed-size sliding window |
 | Longest or shortest contiguous range satisfying a condition | Variable-size sliding window |
 | Cumulative totals or contiguous range sums | Prefix sum |
+| Equal sums on either side of an index | Total sum + running left sum |
 
 ## 1. Membership tracking
 
@@ -774,6 +775,43 @@ public int[] RunningSum(int[] nums)
 
 **Pitfalls:** Do not access index -1. Initialize the running total to zero. Use long when cumulative totals can exceed the int range. Distinguish inclusive prefix arrays of length n from the leading-zero variant of length n + 1 used for range queries.
 
+### 14.2 Prefix sum — left vs. right sum
+
+**Recognition:** Pivot/equilibrium index, compare sums on either side of an element without repeatedly summing ranges.
+
+**Template — [LC 724: Find Pivot Index](https://leetcode.com/problems/find-pivot-index/)**
+
+```csharp
+public int PivotIndex(int[] nums)
+{
+    int totalSum = 0;
+    foreach (int num in nums)
+        totalSum += num;
+
+    int leftSum = 0;
+
+    for (int i = 0; i < nums.Length; i++)
+    {
+        int rightSum = totalSum - leftSum - nums[i];
+
+        if (leftSum == rightSum)
+            return i;
+
+        leftSum += nums[i];
+    }
+
+    return -1;
+}
+```
+
+**Remember:** rightSum = totalSum - leftSum - nums[i]. Check equality before adding the current element to leftSum. No prefix array is necessary.
+
+**Invariant:** At the start of iteration i, leftSum is the sum strictly before i; rightSum excludes the pivot and includes everything after it. Scan left to right to return the first matching index.
+
+**Complexity:** O(n) time (two linear passes), O(1) auxiliary space. Works with negative numbers.
+
+**Pitfalls:** Do not include the current element on either side. Empty sides have sum zero. Return -1 when no pivot exists. Use long if cumulative sums may overflow.
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -800,5 +838,6 @@ public int[] RunningSum(int[] nums)
 | Longest valid contiguous range? | Expand, shrink until valid, update maximum |
 | Shortest valid contiguous range? | Expand, while valid update minimum then shrink |
 | Cumulative totals? | Running sum += current element |
+| Equal sums on either side of index? | rightSum = totalSum - leftSum - nums[i]; compare before updating leftSum |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
