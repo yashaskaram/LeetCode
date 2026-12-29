@@ -19,6 +19,7 @@
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
 | [13. Sliding Window](#13-sliding-window) | Contiguous subarray or substring, fixed length or validity condition | Two pointers + running state | O(n) avg. | O(1) for sum / O(k) for distinct keys | LC 643, 1456, 3, 209 |
+| [14. Prefix Sum](#14-prefix-sum) | Cumulative totals or contiguous range sums | Running total / prefix array | O(n) build | O(1) auxiliary for running total | LC 1480 |
 
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
 
@@ -43,6 +44,7 @@
 | Consistent one-to-one relationships | Dictionary + HashSet or two dictionaries |
 | Fixed-length contiguous range | Fixed-size sliding window |
 | Longest or shortest contiguous range satisfying a condition | Variable-size sliding window |
+| Cumulative totals or contiguous range sums | Prefix sum |
 
 ## 1. Membership tracking
 
@@ -738,6 +740,40 @@ public int MinSubArrayLen(int target, int[] nums)
 | Longest valid window | While invalid | After shrinking |
 | Shortest valid window | While valid | Before each shrink |
 
+## 14. Prefix Sum
+
+**When:** Compute cumulative totals, efficiently answer range sums, or find subarrays with a target sum. Running totals work with positive, zero, and negative numbers.
+
+### 14.1 Running prefix sum
+
+**Recognition:** Running totals or cumulative sums through each index.
+
+**Template — [LC 1480: Running Sum of 1d Array](https://leetcode.com/problems/running-sum-of-1d-array/)**
+
+```csharp
+public int[] RunningSum(int[] nums)
+{
+    int[] result = new int[nums.Length];
+    int sum = 0;
+
+    for (int i = 0; i < nums.Length; i++)
+    {
+        sum += nums[i];
+        result[i] = sum;
+    }
+
+    return result;
+}
+```
+
+**Remember:** result[i] = sum of nums[0..i] inclusive. Equivalently, prefix[0] = nums[0] (for nonempty input), and prefix[i] = prefix[i - 1] + nums[i] for i >= 1.
+
+**In-place alternative:** Start at i = 1 and use nums[i] += nums[i - 1]. Return nums. Only use when input mutation is allowed.
+
+**Complexity:** O(n) time, O(1) auxiliary space excluding the returned array; O(n) additional array storage if preserving the input. In-place uses no additional array.
+
+**Pitfalls:** Do not access index -1. Initialize the running total to zero. Use long when cumulative totals can exceed the int range. Distinguish inclusive prefix arrays of length n from the leading-zero variant of length n + 1 used for range queries.
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -763,5 +799,6 @@ public int MinSubArrayLen(int target, int[] nums)
 | Fixed-length contiguous range? | Add incoming, process at size k, remove outgoing unconditionally |
 | Longest valid contiguous range? | Expand, shrink until valid, update maximum |
 | Shortest valid contiguous range? | Expand, while valid update minimum then shrink |
+| Cumulative totals? | Running sum += current element |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
