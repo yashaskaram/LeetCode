@@ -19,7 +19,7 @@
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
 | [13. Sliding Window](#13-sliding-window) | Contiguous subarray or substring, fixed length or validity condition | Two pointers + running state | O(n) avg. | O(1) for sum / O(k) for distinct keys | LC 643, 1456, 3, 209 |
-| [14. Prefix Sum](#14-prefix-sum) | Cumulative totals or contiguous range sums | Running total / prefix array | O(n) build; O(1) range query | O(1) running total / O(n) stored prefix | LC 1480, 724, 303 |
+| [14. Prefix Sum](#14-prefix-sum) | Cumulative totals or contiguous range sums | Running total / prefix array / frequency dictionary | O(n) avg. build or scan; O(1) range query | O(1) running total / O(n) stored prefixes | LC 1480, 724, 303, 560 |
 
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
 
@@ -847,6 +847,46 @@ public class NumArray
 
 **Pitfalls:** Do not confuse the array index with the number of elements in a prefix. The right endpoint is inclusive, so use right + 1. Prefix values become stale if the source changes; this approach assumes a fixed snapshot. Use long when required by numeric constraints. readonly prevents field reassignment, not mutation of its array contents; keep the array private.
 
+### 14.4 Prefix sum — count subarrays with target sum
+
+**Recognition:** Count contiguous nonempty subarrays whose sum equals k, including inputs with negative numbers or zeros. A sliding window is not generally valid because adding or removing a negative number changes the sum unpredictably.
+
+**Template — [LC 560: Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/)**
+
+```csharp
+public int SubarraySum(int[] nums, int k)
+{
+    var lookup = new Dictionary<int, int>();
+    lookup[0] = 1;
+
+    int prefixSum = 0;
+    int result = 0;
+
+    foreach (int num in nums)
+    {
+        prefixSum += num;
+
+        if (lookup.TryGetValue(prefixSum - k, out int frequency))
+            result += frequency;
+
+        lookup.TryGetValue(prefixSum, out int count);
+        lookup[prefixSum] = count + 1;
+    }
+
+    return result;
+}
+```
+
+**Remember:** currentPrefix - previousPrefix = k; therefore look up currentPrefix - k. Dictionary keys are earlier prefix sums; values are their frequencies. Each matching earlier prefix represents a distinct subarray ending at the current element.
+
+- Seed 0 with frequency 1 for the empty prefix, so subarrays starting at index 0 are counted.
+- Add the matching frequency, not merely one.
+- Look up the complement before recording the current prefix; otherwise k = 0 can count an empty subarray.
+- No prefix array is required. Use a running sum.
+- Example: nums = [1,-1,1], k = 1. Prefix sums encountered are 1,0,1; matching frequencies are 1,0,2, giving result 3.
+
+**Complexity:** O(n) average time, O(n) worst-case auxiliary space (distinct prefixes). Use long when sums or the count can exceed int.
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -875,5 +915,6 @@ public class NumArray
 | Cumulative totals? | Running sum += current element |
 | Equal sums on either side of index? | rightSum = totalSum - leftSum - nums[i]; compare before updating leftSum |
 | Repeated immutable range sums? | Precompute n + 1 prefixes; prefix[right + 1] - prefix[left] |
+| Count subarrays with exact target sum? | Seed frequency[0] = 1; add frequency[prefix - k] before incrementing frequency[prefix] |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
