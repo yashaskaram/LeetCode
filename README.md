@@ -19,7 +19,8 @@
 | [11. Set difference](#11-set-difference) | Unique elements exclusive to one input | `Except()` / `ExceptWith()` | O(n + m) avg. | O(n + m) | LC 2215 |
 | [12. One-to-one mapping](#12-one-to-one-mapping) | Consistent and unique target assignment | Dictionary + HashSet | O(n) avg. | O(k) | LC 205, 290 |
 | [13. Sliding Window](#13-sliding-window) | Contiguous subarray or substring, fixed length or validity condition | Two pointers + running state | O(n) avg. | O(1) for sum / O(k) for distinct keys | LC 643, 1456, 3, 209 |
-| [14. Prefix Sum](#14-prefix-sum) | Cumulative totals or contiguous range sums | Running total / prefix array / frequency dictionary | O(n) avg. build or scan; O(1) range query | O(1) running total / O(n) stored prefixes | LC 1480, 724, 303, 560 |
+| [14. Prefix Sum](#14-prefix-sum) | Cumulative totals or contiguous range sums | Running total / prefix array / dictionary (frequency or earliest index) | O(n) avg. build or scan; O(1) range query | O(1) running total / O(n) stored prefixes | LC 1480, 724, 303, 560, 525 |
+| [15. Dictionary-based grouping](#15-dictionary-based-grouping) | Collect items by a shared key | `Dictionary<TKey, List<TValue>>` | O(n) avg.* | O(n) | LC 49, 1282 |
 
 `n`, `m` = input lengths; `k` = distinct keys stored; `R` = size of the possible key range. Space is auxiliary space (excluding returned output). Hash-based times are average-case, with amortized insertions. *For two-pass lookup, the dictionary version takes O(n) average time; array initialization adds O(R). For a fixed range such as 26 letters, O(R) becomes O(1).
 
@@ -47,6 +48,8 @@
 | Cumulative totals or contiguous range sums | Prefix sum |
 | Equal sums on either side of an index | Total sum + running left sum |
 | Repeated immutable range-sum queries | Prefix array with leading zero |
+| Longest subarray with target sum or equal counts | Prefix sum + earliest-index dictionary |
+| Collect actual items under shared keys | Dictionary of lists / ToLookup |
 
 ## 1. Membership tracking
 
@@ -887,6 +890,89 @@ public int SubarraySum(int[] nums, int k)
 
 **Complexity:** O(n) average time, O(n) worst-case auxiliary space (distinct prefixes). Use long when sums or the count can exceed int.
 
+### 14.5 Prefix sum — longest balanced subarray (earliest index)
+
+**Recognition:** Find the longest contiguous subarray with a specified sum or equal counts of two categories.
+
+**Template — [LC 525: Contiguous Array](https://leetcode.com/problems/contiguous-array/)**
+
+Treat 0 as -1 and 1 as +1 without constructing another array. Equal counts of zeros and ones then correspond to a subarray sum of zero. The same prefix sum at two boundaries means that their intervening subarray has sum zero.
+
+```csharp
+public int FindMaxLength(int[] nums)
+{
+    var firstSeen = new Dictionary<int, int>();
+    firstSeen[0] = -1;
+    int prefixSum = 0;
+    int maxLength = 0;
+
+    for (int i = 0; i < nums.Length; i++)
+    {
+        prefixSum += nums[i] == 0 ? -1 : 1;
+
+        if (firstSeen.TryGetValue(prefixSum, out int index))
+            maxLength = Math.Max(maxLength, i - index);
+        else
+            firstSeen[prefixSum] = i;
+    }
+
+    return maxLength;
+}
+```
+
+**Remember:** Seed 0 at index -1 to handle subarrays starting at index 0. Preserve the earliest index for each prefix sum, since it produces the longest possible subarray ending at the current index. For a general target k, look up prefixSum - k before recording the current prefix if absent.
+
+**Example:** nums = [0,1,0,1,1,1,0]. Transformed prefixes are -1,0,-1,0,1,2,1. The longest length is 4, even though the last match has length 2. Use Math.Max rather than overwriting the result.
+
+| Objective | Dictionary value | Seed | Update |
+|---|---|---|---|
+| Count subarrays (LC 560) | Frequency | [0] = 1 | Add matching frequency |
+| Longest balanced subarray (LC 525) | Earliest index | [0] = -1 | Max of current length and best length |
+
+**Complexity:** O(n) average time, O(n) auxiliary space. No transformed array is required.
+
+## 15. Dictionary-based grouping
+
+**Recognition:** Group actual items by a shared characteristic (category, ID, computed signature). Unlike frequency counting, retain group members, not just counts.
+
+### 15.1 Build groups with a dictionary of lists
+
+**Template:** Group employee names by department, using an existing employee collection.
+
+```csharp
+var groups = new Dictionary<string, List<string>>();
+
+foreach (var employee in employees)
+{
+    string key = employee.Department;
+
+    if (!groups.TryGetValue(key, out var members))
+    {
+        members = new List<string>();
+        groups[key] = members;
+    }
+
+    members.Add(employee.Name);
+}
+```
+
+**Remember:** Compute the key; look up its group; create a list only if absent; add the item unconditionally. Updating the list through members updates the same list referenced by the dictionary. Choose a key that represents the desired grouping equivalence.
+
+**LINQ equivalents:**
+
+```csharp
+var groups = employees.GroupBy(e => e.Department)
+    .ToDictionary(g => g.Key, g => g.Select(e => e.Name).ToList());
+
+var lookup = employees.ToLookup(e => e.Department, e => e.Name);
+```
+
+GroupBy + ToDictionary produces a mutable dictionary of lists. ToLookup produces a grouping snapshot without collection mutation methods; querying a missing key returns an empty sequence instead of throwing. Neither makes the underlying elements immutable.
+
+**Complexity:** O(n) average time and O(n) space for n members when key computation and hashing are constant-time; include any additional key-generation cost (e.g., sorting a string).
+
+**Pitfalls:** Do not overwrite existing lists or add items only when creating a group. ToDictionary directly on duplicate keys throws; group first. If only the count is needed, use the frequency counting pattern (section 3) instead of storing all members.
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -916,5 +1002,7 @@ public int SubarraySum(int[] nums, int k)
 | Equal sums on either side of index? | rightSum = totalSum - leftSum - nums[i]; compare before updating leftSum |
 | Repeated immutable range sums? | Precompute n + 1 prefixes; prefix[right + 1] - prefix[left] |
 | Count subarrays with exact target sum? | Seed frequency[0] = 1; add frequency[prefix - k] before incrementing frequency[prefix] |
+| Longest balanced binary subarray? | Treat 0 as -1; seed firstSeen[0] = -1; preserve earliest index and maximize distance |
+| Group actual items by shared key? | Create a list once per key; add every item |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
