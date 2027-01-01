@@ -973,6 +973,42 @@ GroupBy + ToDictionary produces a mutable dictionary of lists. ToLookup produces
 
 **Pitfalls:** Do not overwrite existing lists or add items only when creating a group. ToDictionary directly on duplicate keys throws; group first. If only the count is needed, use the frequency counting pattern (section 3) instead of storing all members.
 
+### 15.2 Canonical key grouping — Group Anagrams
+
+**Recognition:** Equivalent items have different representations; compute a standardized key so that equivalent items share the same group.
+
+**Example:** "eat", "tea", "ate" all sort to "aet". Store the original strings, not their sorted copies.
+
+**Template — [LC 49: Group Anagrams](https://leetcode.com/problems/group-anagrams/)**
+
+```csharp
+public IList<IList<string>> GroupAnagrams(string[] strs)
+{
+    var groups = new Dictionary<string, IList<string>>();
+
+    foreach (string str in strs)
+    {
+        char[] chars = str.ToCharArray();
+        Array.Sort(chars);
+        string key = new string(chars);
+
+        if (!groups.TryGetValue(key, out var group))
+        {
+            group = new List<string>();
+            groups[key] = group;
+        }
+
+        group.Add(str);
+    }
+
+    return new List<IList<string>>(groups.Values);
+}
+```
+
+**Complexity:** O(n + n*k*log(max(2,k))) average time, O(n*k + n) worst-case space including keys and group references, where n is word count and k is maximum word length. With a fixed lowercase alphabet, a character-frequency signature can avoid sorting; use an unambiguous representation of all counts as the key.
+
+**Pitfalls:** The key must identify the full equivalence class without ambiguity. A raw array as a dictionary key uses reference equality by default, not content equality. Preserve repeated input words and handle empty strings.
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -1004,5 +1040,6 @@ GroupBy + ToDictionary produces a mutable dictionary of lists. ToLookup produces
 | Count subarrays with exact target sum? | Seed frequency[0] = 1; add frequency[prefix - k] before incrementing frequency[prefix] |
 | Longest balanced binary subarray? | Treat 0 as -1; seed firstSeen[0] = -1; preserve earliest index and maximize distance |
 | Group actual items by shared key? | Create a list once per key; add every item |
+| Group equivalent items with different representations? | Compute a canonical key; store original items |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
