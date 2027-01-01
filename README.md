@@ -1009,6 +1009,49 @@ public IList<IList<string>> GroupAnagrams(string[] strs)
 
 **Pitfalls:** The key must identify the full equivalence class without ambiguity. A raw array as a dictionary key uses reference equality by default, not content equality. Preserve repeated input words and handle empty strings.
 
+### 15.3 Capacity-based grouping (batch and finalize)
+
+**Recognition:** Group items by a key, but each group must have a specific capacity. Multiple completed groups can share the same key.
+
+**Template — [LC 1282: Group the People](https://leetcode.com/problems/group-the-people-given-the-group-size-they-belong-to/)**
+
+```csharp
+public IList<IList<int>> GroupThePeople(int[] groupSizes)
+{
+    var result = new List<IList<int>>();
+    var groups = new Dictionary<int, IList<int>>();
+
+    for (int i = 0; i < groupSizes.Length; i++)
+    {
+        int size = groupSizes[i];
+
+        if (!groups.TryGetValue(size, out var people))
+        {
+            people = new List<int>();
+            groups[size] = people;
+        }
+
+        people.Add(i);
+
+        if (people.Count == size)
+        {
+            result.Add(people);
+            groups.Remove(size);
+        }
+    }
+
+    return result;
+}
+```
+
+**Remember:** Dictionary contains only pending groups. When a group reaches capacity, emit it and remove its entry. The next item with that key starts a new list. Each input index appears exactly once. The problem guarantees all groups can be completed; real batch-processing systems need a policy for incomplete batches.
+
+**Example:** Sizes [2,2,2,2] produce two groups [0,1] and [2,3], not a single group of four.
+
+**Pitfall:** Do not clear the emitted list; result holds a reference to it. Removing the dictionary entry preserves the emitted list. Use a fresh list for the next batch.
+
+**Complexity:** O(n) average time, O(n) space including result and pending groups.
+
 ## Final revision checklist
 
 | Question | Recall |
@@ -1041,5 +1084,6 @@ public IList<IList<string>> GroupAnagrams(string[] strs)
 | Longest balanced binary subarray? | Treat 0 as -1; seed firstSeen[0] = -1; preserve earliest index and maximize distance |
 | Group actual items by shared key? | Create a list once per key; add every item |
 | Group equivalent items with different representations? | Compute a canonical key; store original items |
+| Groups with capacity limits? | Emit full group and remove pending entry; create a fresh list next time |
 
 Before submitting: check input constraints, duplicate handling, mutation side effects, ordering, early-exit opportunities, and time/space complexity.
